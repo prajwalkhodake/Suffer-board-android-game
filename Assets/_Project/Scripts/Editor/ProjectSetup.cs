@@ -35,7 +35,7 @@ namespace Skyrift.Editor
             public readonly float RenderScale;
             public readonly int Msaa;
             public readonly bool Hdr;
-            public readonly ShadowQuality Shadows;
+            public readonly UnityEngine.Rendering.Universal.ShadowQuality Shadows;
             public readonly float ShadowDistance;
             public readonly int ShadowCascades;
             public readonly int ShadowmapResolution;
@@ -48,7 +48,7 @@ namespace Skyrift.Editor
             public readonly int AsyncUploadBufferSizeMb;
             public readonly int AsyncUploadTimeSliceMs;
 
-            public TierSpec(string name, float renderScale, int msaa, bool hdr, ShadowQuality shadows,
+            public TierSpec(string name, float renderScale, int msaa, bool hdr, UnityEngine.Rendering.Universal.ShadowQuality shadows,
                 float shadowDistance, int shadowCascades, int shadowmapResolution, bool depthTexture,
                 bool softParticles, float lodBias, SkinWeights skinWeights, int particleRaycastBudget,
                 float streamingMipmapBudgetMb, int asyncUploadBufferSizeMb, int asyncUploadTimeSliceMs)

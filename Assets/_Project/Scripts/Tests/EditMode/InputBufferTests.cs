@@ -21,7 +21,6 @@ namespace Skyrift.Tests.Controls
     [TestFixture]
     public class InputBufferTests
     {
-        private static readonly List<Object> _created = new List<Object>(16);
 
         private static InputConfig Config(string id, float window = 0.2f, int depth = 1)
         {

@@ -33,10 +33,10 @@ namespace Skyrift.Tests.Core
             }
 
             [Test]
-            [TestCase("Obstacle_Barrier", TestCaseName = "uppercase")]
-            [TestCase("obstacle-barrier", TestCaseName = "hyphen")]
-            [TestCase("obstacle barrier", TestCaseName = "space")]
-            [TestCase("obstacle.barrier", TestCaseName = "dot")]
+            [TestCase("Obstacle_Barrier", TestName = "uppercase")]
+            [TestCase("obstacle-barrier", TestName = "hyphen")]
+            [TestCase("obstacle barrier", TestName = "space")]
+            [TestCase("obstacle.barrier", TestName = "dot")]
             public void NonSnakeCase_IsInvalid(string value)
             {
                 // Saves and analytics reference these ids, so the grammar has no lenient characters in it.

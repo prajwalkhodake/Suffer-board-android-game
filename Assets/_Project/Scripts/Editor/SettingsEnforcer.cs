@@ -3,6 +3,7 @@ using System.Text;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
+using UnityEditor.Build.Reporting;
 
 namespace Skyrift.Editor
 {

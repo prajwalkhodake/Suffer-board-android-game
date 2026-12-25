@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+using Skyrift.Data;
 namespace Skyrift.Editor
 {
     /// <summary>
