@@ -22,6 +22,9 @@ namespace Skyrift.Track
         /// <summary>Metres the world has been translated back so far. Always a multiple of the threshold.</summary>
         double OriginOffset { get; }
 
+        /// <summary>Configures the threshold (composition-time only). Should be a power of two.</summary>
+        void Configure(float thresholdMetres);
+
         /// <summary>Shifts by exactly one threshold once the player has passed it. Call once per frame.</summary>
         void ShiftIfNeeded(float playerDistance);
 
