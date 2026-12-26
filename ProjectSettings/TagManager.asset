@@ -13,12 +13,12 @@ TagManager:
   - UI
   - 
   - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+  - Player
+  - Obstacle
+  - Track
+  - Collectible
+  - Chaser
+  - Vfx
   - 
   - 
   - 

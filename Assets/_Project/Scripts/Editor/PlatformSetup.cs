@@ -34,10 +34,9 @@ namespace Skyrift.Editor
             ApplyTime();
             ApplyAudio();
             ApplyAndroidPlayerSettings();
-            ApplyBuildScenes();
             AssetAuthoring.SaveAll();
 
-            Debug.Log("[Skyrift] Platform settings authored (layers, physics, time, audio, Android, build scenes).");
+            Debug.Log("[Skyrift] Platform settings authored (layers, physics, time, audio, Android).");
         }
 
         /// <summary>
@@ -116,7 +115,9 @@ namespace Skyrift.Editor
 
             PlayerSettings.companyName = CompanyName;
             PlayerSettings.productName = ProductName;
-            PlayerSettings.applicationIdentifier = ApplicationId;
+            // The identifier is per build-target group; the active-platform property would only touch whichever
+            // platform the editor happens to be on (standalone on a dev machine, not Android).
+            PlayerSettings.SetApplicationIdentifier(group, ApplicationId);
             PlayerSettings.bundleVersion = BundleVersion;
             PlayerSettings.Android.bundleVersionCode = 1;
 
@@ -141,7 +142,7 @@ namespace Skyrift.Editor
             // needs; pinning a number here would silently fall out of compliance on the next policy change.
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
             PlayerSettings.Android.buildApkPerCpuArchitecture = false;
-            PlayerSettings.Android.preferredInstallLocation = AndroidInstallLocation.Auto;
+            PlayerSettings.Android.preferredInstallLocation = AndroidPreferredInstallLocation.Auto;
             PlayerSettings.Android.androidTVCompatibility = false;
 
             // AAB is the Play Store requirement, and Play Asset Delivery is how worlds stay out of the
@@ -205,27 +206,6 @@ namespace Skyrift.Editor
             }
 
             return false;
-        }
-
-        /// <summary>
-        /// Registers Boot.unity as the only scene. M1 has no Main.unity: §3.5's split needs a UI layer and an
-        /// Addressables preload step, both of which arrive in M3. Adding a second entry now would ship an
-        /// empty scene that the boot flow never loads.
-        /// </summary>
-        private static void ApplyBuildScenes()
-        {
-            if (!SkyriftPaths.AssetExists(SkyriftPaths.BootScene))
-            {
-                Debug.LogWarning("[Skyrift] Boot.unity has not been built yet; build scenes were left unchanged. " +
-                                 "Run Tools > Skyrift > Build Greybox Scene, then re-run setup.");
-                return;
-            }
-
-            EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes;
-            if (scenes != null && scenes.Length == 1 && scenes[0].path == SkyriftPaths.BootScene && scenes[0].enabled)
-                return;
-
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(SkyriftPaths.BootScene, true) };
         }
 
         private static void SetInt(SerializedObject serialized, string property, int value)

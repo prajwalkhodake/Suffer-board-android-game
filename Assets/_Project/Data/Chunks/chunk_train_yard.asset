@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45679b0ea2af044d1924ce34395a2b58, type: 3}
+  m_Name: chunk_train_yard
+  m_EditorClassIdentifier: 
+  id: chunk_train_yard
+  displayNameKey: chunk.train_yard.name
+  prefabAddress: Assets/_Project/Prefabs/Chunks/gb_chunk_train_yard.prefab
+  poolKey: gb_chunk_train_yard
+  worldTags:
+  - skyrift
+  lengthMetres: 56
+  difficultyBand: {x: 0.35, y: 1}
+  entryLaneMask: 7
+  exitLaneMask: 7
+  baseWeight: 0.9
+  cooldownChunks: 2
+  safeFallback: 0
+  obstacleSlots:
+  - lane: 2
+    zOffset: 14
+    obstacleTag: high
+    required: 1
+    spawnChance: 1
+  - lane: 0
+    zOffset: 30
+    obstacleTag: train
+    required: 1
+    spawnChance: 1
+  - lane: 1
+    zOffset: 30
+    obstacleTag: train
+    required: 0
+    spawnChance: 0.6
+  - lane: 2
+    zOffset: 48
+    obstacleTag: low
+    required: 1
+    spawnChance: 1

@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45679b0ea2af044d1924ce34395a2b58, type: 3}
+  m_Name: chunk_sweep_cross
+  m_EditorClassIdentifier: 
+  id: chunk_sweep_cross
+  displayNameKey: chunk.sweep_cross.name
+  prefabAddress: Assets/_Project/Prefabs/Chunks/gb_chunk_sweep_cross.prefab
+  poolKey: gb_chunk_sweep_cross
+  worldTags:
+  - skyrift
+  lengthMetres: 48
+  difficultyBand: {x: 0.5, y: 1}
+  entryLaneMask: 7
+  exitLaneMask: 7
+  baseWeight: 0.8
+  cooldownChunks: 2
+  safeFallback: 0
+  obstacleSlots:
+  - lane: 0
+    zOffset: 12
+    obstacleTag: blocker
+    required: 1
+    spawnChance: 1
+  - lane: 2
+    zOffset: 12
+    obstacleTag: blocker
+    required: 1
+    spawnChance: 1
+  - lane: 1
+    zOffset: 26
+    obstacleTag: high
+    required: 1
+    spawnChance: 1
+  - lane: 0
+    zOffset: 40
+    obstacleTag: low
+    required: 1
+    spawnChance: 1

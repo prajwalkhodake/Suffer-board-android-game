@@ -315,8 +315,8 @@ namespace Skyrift.Editor
             importer.forceToMono = true;
             // Loaded synchronously and preloaded: the bank is small and fully known at boot, and a background
             // load would race the first cue of a run (which is exactly when a missing clip is most visible).
+            // preloadAudioData is a per-platform sample setting in this Unity version, set below.
             importer.loadInBackground = false;
-            importer.preloadAudioData = true;
 
             AudioImporterSampleSettings settings = importer.defaultSampleSettings;
             settings.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;

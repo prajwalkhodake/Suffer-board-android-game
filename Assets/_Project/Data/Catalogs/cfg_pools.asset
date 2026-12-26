@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: caab01efdaab64006a36803b2537325c, type: 3}
+  m_Name: cfg_pools
+  m_EditorClassIdentifier: 
+  id: cfg_pools
+  displayNameKey: config.pools.name
+  entries:
+  - key: gb_chunk_open_run
+    prefab: {fileID: 2179770045400128162, guid: 4028e75de091f485ca312f9f1e36727c, type: 3}
+    prewarm: 10
+  - key: gb_chunk_hurdle_line
+    prefab: {fileID: 99755036253014856, guid: 57e4553b8b1b94c9bb4a3480ab215f14, type: 3}
+    prewarm: 5
+  - key: gb_chunk_gate_alley
+    prefab: {fileID: 288012314420344519, guid: 155624441f98c40fcb3d3abc524ff2c8, type: 3}
+    prewarm: 5
+  - key: gb_chunk_blocker_shift
+    prefab: {fileID: 7972256870305566139, guid: f1da51ab82ee54855b592fd4647f8ad0, type: 3}
+    prewarm: 5
+  - key: gb_chunk_mixed_run
+    prefab: {fileID: 7716135002119031366, guid: ef05c34cc5c0246bc9c2f225d4dac8b5, type: 3}
+    prewarm: 5
+  - key: gb_chunk_train_yard
+    prefab: {fileID: 4158467489109505173, guid: 2ba113f1efc0e453a9396780b6c9d627, type: 3}
+    prewarm: 5
+  - key: gb_chunk_ramp_roof
+    prefab: {fileID: 4088143839193235186, guid: c6df98f1fd767431c80093bb4c053feb, type: 3}
+    prewarm: 5
+  - key: gb_chunk_sweep_cross
+    prefab: {fileID: 1430802314121516861, guid: f606007c21926471f8b758d3f549a49c, type: 3}
+    prewarm: 5
+  - key: gb_obs_low_barrier
+    prefab: {fileID: 8340757951324583405, guid: 0f9a089502f1b4ea5943dd0b17de6d32, type: 3}
+    prewarm: 18
+  - key: gb_obs_high_gate
+    prefab: {fileID: 4053831815534872034, guid: 0c01a7fc6c62d46edae17fa15aa579d3, type: 3}
+    prewarm: 19
+  - key: gb_obs_full_blocker
+    prefab: {fileID: 6727275409849300087, guid: e39a3effb11c345bb928d75e304be43f, type: 3}
+    prewarm: 22
+  - key: gb_obs_train
+    prefab: {fileID: 1455009587805513917, guid: 3d77ab97be9ac44b1aa6af9ba604f318, type: 3}
+    prewarm: 6
+  - key: gb_obs_ramp
+    prefab: {fileID: 2728896490682795109, guid: 147e29c31b2e84a04b34817444deb7a5, type: 3}
+    prewarm: 3
+  - key: gb_obs_rooftop
+    prefab: {fileID: 6791860074249193771, guid: cddc286ec005a4b39a26e240da334bf4, type: 3}
+    prewarm: 3
+  - key: audio_voice
+    prefab: {fileID: 2555674348739214189, guid: e3dbe4f7b5daf4185a9be34145829129, type: 3}
+    prewarm: 12

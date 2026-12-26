@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using Skyrift.Core;
+using Skyrift.Core.Pooling;
 using Skyrift.Data;
 using UnityEditor;
 using UnityEngine;
@@ -135,8 +136,14 @@ namespace Skyrift.Tests.Data
                 // Past the ramp the curve parameter clamps, so distance cannot accelerate forever.
                 Assert.That(balance.SpeedAtDistance(balance.speedRampMetres * 10f, 1f), Is.EqualTo(28f).Within(0.01f));
 
-                // The cap scales with the Remote Config scalar too, otherwise a +100% event would break
-                // through the ceiling the level design was validated against.
+                // The curve scales with the Remote Config scalar. At the ramp end the curve is 28 m/s, below
+                // the 30 m/s cap, so doubling returns 56 rather than the cap.
+                Assert.That(balance.SpeedAtDistance(balance.speedRampMetres, 2f),
+                    Is.EqualTo(56f).Within(0.01f));
+
+                // The cap scales with the same scalar too, otherwise a +100% event would break through the
+                // ceiling the level design was validated against.
+                balance.maxSpeed = 20f;
                 Assert.That(balance.SpeedAtDistance(balance.speedRampMetres, 2f),
                     Is.EqualTo(balance.maxSpeed * 2f).Within(0.01f));
             }
@@ -663,6 +670,10 @@ namespace Skyrift.Tests.Data
                     Obstacle = Create<ObstacleDefinition>("obs_test");
                     Obstacle.poolKey = "pool_obs_test";
                     Obstacle.tagSet = new[] { "low" };
+
+                    Manifest.worlds = new[] { World };
+                    Manifest.chunks = new[] { Chunk };
+                    Manifest.obstacles = new[] { Obstacle };
 
                     PoolCatalog pools = Track(ScriptableObject.CreateInstance<PoolCatalog>());
                     Name(pools, "cfg_pools_test");

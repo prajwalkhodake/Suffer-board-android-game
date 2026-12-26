@@ -12,13 +12,9 @@
         "Skyrift.Gameplay",
         "Skyrift.UI",
         "Skyrift.Bootstrap",
-        "Skyrift.Editor",
-        "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEngine.TestRunner"
     ],
-    "includePlatforms": [
-        "Editor"
-    ],
+    "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": true,

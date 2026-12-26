@@ -517,7 +517,8 @@ namespace Skyrift.Tests.Core
             private static GameStateMachine<TestPhase> Build()
             {
                 // A reduced copy of the §6.1 flow: enough edges to make both a legal and an illegal path real.
-                return new GameStateMachine<TestPhase>(TestPhase.Boot)
+                // Starts at Home because every case using this fixture exercises the in-run states directly.
+                return new GameStateMachine<TestPhase>(TestPhase.Home)
                     .Allow(TestPhase.Boot, TestPhase.Splash)
                     .Allow(TestPhase.Splash, TestPhase.Loading)
                     .Allow(TestPhase.Loading, TestPhase.Home)

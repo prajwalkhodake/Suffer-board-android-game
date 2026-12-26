@@ -45,7 +45,7 @@ namespace Skyrift.Tests.Controls
         public void TearDown()
         {
             for (int i = 0; i < _created.Count; i++)
-                if (_created[i] != null) Object.DestroyImmediate(_created[i]);
+                if (_created[i] != null) UnityEngine.Object.DestroyImmediate(_created[i]);
             _created.Clear();
         }
 

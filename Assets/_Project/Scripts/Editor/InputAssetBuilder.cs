@@ -1,3 +1,4 @@
+using System.IO;
 using Skyrift.Controls;
 using UnityEditor;
 using UnityEngine;
@@ -26,12 +27,15 @@ namespace Skyrift.Editor
 
         /// <summary>
         /// Builds the asset, or returns the existing one. Actions are only added when missing, so a binding
-        /// a developer tuned by hand (a gamepad deadzone, an extra key) survives a re-run.
+        /// a developer tuned by hand (a gamepad deadzone, an extra key) survives a re-run. The file is written
+        /// as JSON and imported, because <c>.inputactions</c> is a JSON ScriptedImporter asset rather than a
+        /// native YAML serialized object; <c>AssetDatabase.CreateAsset</c> produces a file it cannot parse.
         /// </summary>
         public static InputActionAsset Build()
         {
             SkyriftPaths.EnsureFolder(SkyriftPaths.SettingsInput);
 
+            // A missing or unparseable file both load as null, so a bad legacy asset is rebuilt as JSON below.
             InputActionAsset asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(AssetPath);
             bool created = asset == null;
             if (created)
@@ -39,6 +43,8 @@ namespace Skyrift.Editor
                 asset = ScriptableObject.CreateInstance<InputActionAsset>();
                 asset.name = AssetName;
             }
+
+            string before = created ? null : asset.ToJson();
 
             InputActionMap map = asset.FindActionMap(InputActionNames.Map, throwIfNotFound: false);
             if (map == null) map = asset.AddActionMap(InputActionNames.Map);
@@ -52,8 +58,17 @@ namespace Skyrift.Editor
             AddButton(map, InputActionNames.Tap, "<Keyboard>/space", "<Gamepad>/buttonSouth");
             AddButton(map, InputActionNames.Pause, "<Keyboard>/escape", "<Keyboard>/p", "<Gamepad>/start");
 
-            if (created) AssetDatabase.CreateAsset(asset, AssetPath);
-            EditorUtility.SetDirty(asset);
+            string json = asset.ToJson();
+            if (created || json != before)
+            {
+                File.WriteAllText(AssetPath, json);
+                AssetDatabase.ImportAsset(AssetPath,
+                    ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+                asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(AssetPath);
+                if (asset == null)
+                    Debug.LogError("[Skyrift] Failed to import " + AssetPath + " as an InputActionAsset; see the import error above.");
+            }
+
             return asset;
         }
 
@@ -94,7 +109,7 @@ namespace Skyrift.Editor
             InputAction existing = map.FindAction(name, throwIfNotFound: false);
             if (existing != null) return existing;
 
-            return map.AddAction(name, type, expectedControlType: expectedControlType);
+            return map.AddAction(name, type, expectedControlLayout: expectedControlType);
         }
 
         /// <summary>

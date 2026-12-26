@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c5dc32b9332d489d91c97b6304f295b, type: 3}
+  m_Name: obstacle_behaviours
+  m_EditorClassIdentifier: 
+  entries:
+  - behaviourId: standard
+    behaviour: {fileID: 11400000, guid: a0b38f25fe02e43218bab0720bdab4f0, type: 2}
+  - behaviourId: moving
+    behaviour: {fileID: 11400000, guid: 76ea7dbb58c1344f384995f489498001, type: 2}
+  - behaviourId: ramp
+    behaviour: {fileID: 11400000, guid: 3938b15337c414a20aecea1085bf8180, type: 2}

@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0799e686547940cb90fe56869ea2a25, type: 3}
+  m_Name: obs_train
+  m_EditorClassIdentifier: 
+  id: obs_train
+  displayNameKey: obstacle.train.name
+  poolKey: gb_obs_train
+  prefabAddress: Assets/_Project/Prefabs/Obstacles/gb_obs_train.prefab
+  behaviourId: moving
+  tagSet:
+  - train
+  - moving
+  - mountable
+  clearance:
+    jumpable: 0
+    rollable: 0
+    mountable: 1
+    clearanceHeight: 0
+    underClearance: 0
+    laneOccupancyMask: 1
+  footprintMetres: {x: 14, y: 3.2}
+  isMoving: 1
+  motion:
+    axis: 1
+    amplitude: 3
+    period: 5
+    phase: 0
+  launchHeightMultiplier: 0
+  impactSfxId: sfx_crash
+  crashFxKey: 
+  spawnWeightMultiplier: 0.9

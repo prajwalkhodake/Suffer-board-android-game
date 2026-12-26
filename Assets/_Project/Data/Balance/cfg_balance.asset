@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 57d8a2c73d2f44f64a481a9bdfd161d2, type: 3}
+  m_Name: cfg_balance
+  m_EditorClassIdentifier: 
+  id: cfg_balance
+  displayNameKey: config.balance.name
+  laneCount: 3
+  laneWidth: 2.4
+  laneChangeDuration: 0.14
+  laneChangeCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  speedCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 12
+      inSlope: 0
+      outSlope: 16
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 28
+      inSlope: 16
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  speedRampMetres: 2000
+  maxSpeed: 30
+  jumpHeight: 2.6
+  jumpAirTime: 0.66
+  rollDuration: 0.6
+  jumpModifierBonus: 1.6
+  playerStandHeight: 1.8
+  playerRollHeight: 0.9
+  playerRadius: 0.45
+  clearanceForgiveness: 0.18
+  mountForgiveness: 0.6
+  grazeLateralThreshold: 0.55
+  stumbleSlowFactor: 0.55
+  stumbleRecoveryTime: 1.1
+  maxStumblesBeforeCrash: 2
+  chaserProximityOnStumble: 0.9
+  chaserDecayPerSecond: 0.22
+  chaserDecaySpeedInfluence: 0.5
+  chaserProximityOnRunStart: 0.25
+  chaserFarDistance: 16
+  chaserNearDistance: 2.5
+  chaserLaneFollow: 0.65
+  chaserWarningProximity: 0.75

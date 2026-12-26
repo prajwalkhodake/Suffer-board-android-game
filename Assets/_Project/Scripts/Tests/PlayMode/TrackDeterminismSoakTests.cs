@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
@@ -11,6 +12,7 @@ using Skyrift.Gameplay;
 using Skyrift.Track;
 using Unity.Profiling;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Skyrift.Tests.PlayMode
 {
@@ -47,11 +49,13 @@ namespace Skyrift.Tests.PlayMode
         private const uint SeedB = 0x13579BDFu;
 
         /// <summary>
-        /// Fixed steps per capture: five simulated seconds, which crosses several chunk boundaries at the
+        /// Fixed steps per capture: ten simulated seconds, which crosses several chunk boundaries at the
         /// opening speed and still sits inside the flat part of the difficulty ramp, where the only thing that
-        /// can make two runs differ is the seed.
+        /// can make two runs differ is the seed. The first six chunks are spawned during <c>StartRunAsync</c>
+        /// before the subscription, so five seconds only generated the three replacements needed to keep the
+        /// runway full and did not meet the four-event minimum below.
         /// </summary>
-        private const int CaptureSteps = 300;
+        private const int CaptureSteps = 600;
 
         // ── Soak budget ─────────────────────────────────────────────────────────────────────────────────
 
@@ -143,6 +147,10 @@ namespace Skyrift.Tests.PlayMode
                 + "TrackRunContext.Random is the run's forked stream and that no rule or weight caches state "
                 + "across Initialize (§4.5, ADR-0005).");
 
+            // Summary is the finished run's record: it is snapped by EndRun, not while the run is live
+            // (GreyboxRunLoopTests asserts that contract directly).
+            _run.EndRun(EndRunReason.PlayerQuit);
+
             // The summary is the run's own record of the context it was built from, so this is the half of the
             // assertion that says "the seed in the test is the seed the run reports". Without it, a controller
             // that ignored RunStartContext.Seed entirely would still pass above if the generator happened to be
@@ -153,7 +161,6 @@ namespace Skyrift.Tests.PlayMode
                 + "the summary would not reproduce it (§4.12).");
             Assert.That(summary.WorldId, Is.EqualTo(_worldId));
 
-            _run.EndRun(EndRunReason.PlayerQuit);
             yield return null;
         }
 
@@ -203,7 +210,7 @@ namespace Skyrift.Tests.PlayMode
 
             ProfilerRecorder recorder =
                 ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
-            if (!recorder.valid)
+            if (!recorder.Valid)
             {
                 recorder.Dispose();
                 Assert.Ignore("GC Allocated In Frame is unavailable; the profiling module must be enabled.");

@@ -105,14 +105,14 @@ namespace Skyrift.Tests.Track
 
                 ChunkEligibilityRules.WorldTag rule = new ChunkEligibilityRules.WorldTag();
 
-                Assert.That(rule.IsEligible(in Context(rooftop, world, null, null, 0f, 0b111)), Is.True);
-                Assert.That(rule.IsEligible(in Context(other, world, null, null, 0f, 0b111)), Is.False,
+                Assert.That(rule.IsEligible(Context(rooftop, world, null, null, 0f, 0b111)), Is.True);
+                Assert.That(rule.IsEligible(Context(other, world, null, null, 0f, 0b111)), Is.False,
                     "a sewer layout must never appear on the rooftops");
 
                 // No world at all is not "everything is allowed": the generator would otherwise happily mix
                 // every corpus in the catalog into an unthemed track.
-                Assert.That(rule.IsEligible(in Context(rooftop, null, null, null, 0f, 0b111)), Is.False);
-                Assert.That(rule.IsEligible(in Context(rooftop, empty, null, null, 0f, 0b111)), Is.False,
+                Assert.That(rule.IsEligible(Context(rooftop, null, null, null, 0f, 0b111)), Is.False);
+                Assert.That(rule.IsEligible(Context(rooftop, empty, null, null, 0f, 0b111)), Is.False,
                     "a world with an empty tag filter owns no chunk, which validation reports as world_chunks");
             }
 
@@ -122,16 +122,16 @@ namespace Skyrift.Tests.Track
                 ChunkDefinition mid = Chunk("chunk_mid", new Vector2(0.25f, 0.75f), 0b111, 0b111);
                 ChunkEligibilityRules.DifficultyBand rule = new ChunkEligibilityRules.DifficultyBand();
 
-                Assert.That(rule.IsEligible(in Context(mid, null, null, null, 0.25f, 0b111)), Is.True, "band.x is inclusive");
-                Assert.That(rule.IsEligible(in Context(mid, null, null, null, 0.75f, 0b111)), Is.True, "band.y is inclusive");
-                Assert.That(rule.IsEligible(in Context(mid, null, null, null, 0.24f, 0b111)), Is.False);
-                Assert.That(rule.IsEligible(in Context(mid, null, null, null, 0.76f, 0b111)), Is.False);
+                Assert.That(rule.IsEligible(Context(mid, null, null, null, 0.25f, 0b111)), Is.True, "band.x is inclusive");
+                Assert.That(rule.IsEligible(Context(mid, null, null, null, 0.75f, 0b111)), Is.True, "band.y is inclusive");
+                Assert.That(rule.IsEligible(Context(mid, null, null, null, 0.24f, 0b111)), Is.False);
+                Assert.That(rule.IsEligible(Context(mid, null, null, null, 0.76f, 0b111)), Is.False);
 
                 // The ramp reaches 1 exactly, so a chunk that does not own the top of the range cannot be
                 // the late-run content — and a chunk authored (0,1) is eligible everywhere.
                 ChunkDefinition any = Chunk("chunk_any", new Vector2(0f, 1f), 0b111, 0b111);
-                Assert.That(rule.IsEligible(in Context(any, null, null, null, 1f, 0b111)), Is.True);
-                Assert.That(rule.IsEligible(in Context(any, null, null, null, 0f, 0b111)), Is.True);
+                Assert.That(rule.IsEligible(Context(any, null, null, null, 1f, 0b111)), Is.True);
+                Assert.That(rule.IsEligible(Context(any, null, null, null, 0f, 0b111)), Is.True);
             }
 
             [Test]
@@ -140,14 +140,14 @@ namespace Skyrift.Tests.Track
                 ChunkEligibilityRules.LaneContinuity rule = new ChunkEligibilityRules.LaneContinuity();
 
                 ChunkDefinition shared = Chunk("chunk_shared", new Vector2(0f, 1f), 0b101, 0b111);
-                Assert.That(rule.IsEligible(in Context(shared, null, null, null, 0f, 0b001)), Is.True,
+                Assert.That(rule.IsEligible(Context(shared, null, null, null, 0f, 0b001)), Is.True,
                     "lane 0 is legal on both sides");
-                Assert.That(rule.IsEligible(in Context(shared, null, null, null, 0f, 0b010)), Is.False,
+                Assert.That(rule.IsEligible(Context(shared, null, null, null, 0f, 0b010)), Is.False,
                     "the previous chunk exits only through the middle lane, which this one blocks on entry");
 
                 // A zero mask can never intersect, which is why ChunkDefinition.Validate rejects it outright.
                 ChunkDefinition sealed_ = Chunk("chunk_sealed", new Vector2(0f, 1f), 0b000, 0b111);
-                Assert.That(rule.IsEligible(in Context(sealed_, null, null, null, 0f, 0b111)), Is.False);
+                Assert.That(rule.IsEligible(Context(sealed_, null, null, null, 0f, 0b111)), Is.False);
             }
 
             [Test]
@@ -158,18 +158,18 @@ namespace Skyrift.Tests.Track
                 ChunkDefinition fresh = Chunk("chunk_fresh", new Vector2(0f, 1f), 0b111, 0b111, cooldown: 0);
 
                 // Never used: the sequence index would be meaningless, so -1 short-circuits (§4.5).
-                Assert.That(rule.IsEligible(in Context(cooled, null, null, null, 0f, 0b111,
+                Assert.That(rule.IsEligible(Context(cooled, null, null, null, 0f, 0b111,
                     sequenceIndex: 0, lastUsedSequence: -1)), Is.True);
 
                 // The comparison is >, not >=, so cooldownChunks = 2 means "at least three chunks apart".
-                Assert.That(rule.IsEligible(in Context(cooled, null, null, null, 0f, 0b111,
+                Assert.That(rule.IsEligible(Context(cooled, null, null, null, 0f, 0b111,
                     sequenceIndex: 2, lastUsedSequence: 0)), Is.False, "gap 2 is still inside a cooldown of 2");
-                Assert.That(rule.IsEligible(in Context(cooled, null, null, null, 0f, 0b111,
+                Assert.That(rule.IsEligible(Context(cooled, null, null, null, 0f, 0b111,
                     sequenceIndex: 3, lastUsedSequence: 0)), Is.True);
 
                 // cooldownChunks = 0 is the authored "may repeat back to back", which is what every greybox
                 // chunk uses; the anti-repeat behaviour comes from the RepeatPenalty weight, not from here.
-                Assert.That(rule.IsEligible(in Context(fresh, null, null, null, 0f, 0b111,
+                Assert.That(rule.IsEligible(Context(fresh, null, null, null, 0f, 0b111,
                     sequenceIndex: 1, lastUsedSequence: 0)), Is.True);
             }
         }
@@ -187,12 +187,12 @@ namespace Skyrift.Tests.Track
             {
                 ChunkSelectionWeights.BaseWeight rule = new ChunkSelectionWeights.BaseWeight();
 
-                Assert.That(rule.Weight(in Context(Chunk("chunk_a", new Vector2(0f, 1f), 0b111, 0b111, weight: 3f),
+                Assert.That(rule.Weight(Context(Chunk("chunk_a", new Vector2(0f, 1f), 0b111, 0b111, weight: 3f),
                     null, null, null, 0f, 0b111)), Is.EqualTo(3f));
 
                 // A designer parking a chunk out of rotation sets the weight rather than deleting the asset,
                 // so 0 must reach the generator as a veto (§4.5 step 3: contributions are multiplied).
-                Assert.That(rule.Weight(in Context(Chunk("chunk_b", new Vector2(0f, 1f), 0b111, 0b111, weight: 0.01f),
+                Assert.That(rule.Weight(Context(Chunk("chunk_b", new Vector2(0f, 1f), 0b111, 0b111, weight: 0.01f),
                     null, null, null, 0f, 0b111)), Is.GreaterThan(0f));
             }
 
@@ -204,23 +204,23 @@ namespace Skyrift.Tests.Track
                 config.repeatPenalty = 0.5f;
                 ChunkDefinition chunk = Chunk("chunk_repeat", new Vector2(0f, 1f), 0b111, 0b111);
 
-                Assert.That(rule.Weight(in Context(chunk, null, config, null, 0f, 0b111, usesInRepeatWindow: 0)),
+                Assert.That(rule.Weight(Context(chunk, null, config, null, 0f, 0b111, usesInRepeatWindow: 0)),
                     Is.EqualTo(1f), "an unused candidate is not penalised");
-                Assert.That(rule.Weight(in Context(chunk, null, config, null, 0f, 0b111, usesInRepeatWindow: 1)),
+                Assert.That(rule.Weight(Context(chunk, null, config, null, 0f, 0b111, usesInRepeatWindow: 1)),
                     Is.EqualTo(0.5f).Within(1e-5f));
-                Assert.That(rule.Weight(in Context(chunk, null, config, null, 0f, 0b111, usesInRepeatWindow: 3)),
+                Assert.That(rule.Weight(Context(chunk, null, config, null, 0f, 0b111, usesInRepeatWindow: 3)),
                     Is.EqualTo(0.125f).Within(1e-5f), "penalty ^ uses, so the third use is heavily disfavoured");
 
                 config.repeatPenalty = 1f;
-                Assert.That(rule.Weight(in Context(chunk, null, config, null, 0f, 0b111, usesInRepeatWindow: 4)),
+                Assert.That(rule.Weight(Context(chunk, null, config, null, 0f, 0b111, usesInRepeatWindow: 4)),
                     Is.EqualTo(1f), "a penalty of 1 disables the effect, which is an authored choice");
 
                 config.repeatPenalty = 0f;
-                Assert.That(rule.Weight(in Context(chunk, null, config, null, 0f, 0b111, usesInRepeatWindow: 1)),
+                Assert.That(rule.Weight(Context(chunk, null, config, null, 0f, 0b111, usesInRepeatWindow: 1)),
                     Is.EqualTo(0f), "0 makes an immediate repeat impossible — a veto, not a small weight");
 
                 // A missing config must not silently become "never repeat": the neutral value is 1.
-                Assert.That(rule.Weight(in Context(chunk, null, null, null, 0f, 0b111, usesInRepeatWindow: 2)),
+                Assert.That(rule.Weight(Context(chunk, null, null, null, 0f, 0b111, usesInRepeatWindow: 2)),
                     Is.EqualTo(1f));
             }
 
@@ -233,21 +233,22 @@ namespace Skyrift.Tests.Track
 
                 ChunkDefinition mid = Chunk("chunk_fit", new Vector2(0.4f, 0.6f), 0b111, 0b111);
 
-                Assert.That(rule.Weight(in Context(mid, null, config, null, 0.5f, 0b111)),
+                Assert.That(rule.Weight(Context(mid, null, config, null, 0.5f, 0b111)),
                     Is.EqualTo(1f).Within(1e-5f), "target on the band centre is a perfect fit");
-                Assert.That(rule.Weight(in Context(mid, null, config, null, 0.6f, 0b111)),
+                Assert.That(rule.Weight(Context(mid, null, config, null, 0.6f, 0b111)),
                     Is.EqualTo(0.9f).Within(1e-5f));
 
-                // The far end would mathematically reach 0 (a veto), which is why the floor exists: a chunk
-                // eligible by DifficultyBand must stay pickable, or a thin corpus would dead-end the ramp.
-                Assert.That(rule.Weight(in Context(mid, null, config, null, 1f, 0b111)),
+                // A low-band chunk (centre 0.1) at target 1.0 has raw fit 0.1, below the floor. The floor exists
+                // so a chunk eligible by DifficultyBand stays pickable, or a thin corpus would dead-end the ramp.
+                ChunkDefinition low = Chunk("chunk_fit_low", new Vector2(0f, 0.2f), 0b111, 0b111);
+                Assert.That(rule.Weight(Context(low, null, config, null, 1f, 0b111)),
                     Is.EqualTo(0.15f).Within(1e-5f), "clamped to difficultyFitFloor");
 
                 config.difficultyFitFloor = 0.5f;
-                Assert.That(rule.Weight(in Context(mid, null, config, null, 1f, 0b111)),
+                Assert.That(rule.Weight(Context(low, null, config, null, 1f, 0b111)),
                     Is.EqualTo(0.5f).Within(1e-5f), "the floor is data, so a sparse world can flatten the curve");
 
-                Assert.That(rule.Weight(in Context(mid, null, null, null, 1f, 0b111)),
+                Assert.That(rule.Weight(Context(mid, null, null, null, 1f, 0b111)),
                     Is.GreaterThan(0f), "no config still leaves a positive weight");
             }
         }

@@ -2,6 +2,8 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using ShadowQuality = UnityEngine.ShadowQuality;
+using ShadowResolution = UnityEngine.ShadowResolution;
 
 namespace Skyrift.Editor
 {
@@ -35,7 +37,7 @@ namespace Skyrift.Editor
             public readonly float RenderScale;
             public readonly int Msaa;
             public readonly bool Hdr;
-            public readonly UnityEngine.Rendering.Universal.ShadowQuality Shadows;
+            public readonly ShadowQuality Shadows;
             public readonly float ShadowDistance;
             public readonly int ShadowCascades;
             public readonly int ShadowmapResolution;
@@ -48,7 +50,7 @@ namespace Skyrift.Editor
             public readonly int AsyncUploadBufferSizeMb;
             public readonly int AsyncUploadTimeSliceMs;
 
-            public TierSpec(string name, float renderScale, int msaa, bool hdr, UnityEngine.Rendering.Universal.ShadowQuality shadows,
+            public TierSpec(string name, float renderScale, int msaa, bool hdr, ShadowQuality shadows,
                 float shadowDistance, int shadowCascades, int shadowmapResolution, bool depthTexture,
                 bool softParticles, float lodBias, SkinWeights skinWeights, int particleRaycastBudget,
                 float streamingMipmapBudgetMb, int asyncUploadBufferSizeMb, int asyncUploadTimeSliceMs)
@@ -193,25 +195,14 @@ namespace Skyrift.Editor
         }
 
         /// <summary>
-        /// Writes the three quality levels. <c>QualitySettings.names</c> is only reassigned when it actually
-        /// differs, because the setter rebuilds every level from defaults — doing that on each run would
-        /// discard the settings applied below on the previous run before they could be read back.
+        /// Writes the three quality levels. In this Unity version <c>QualitySettings.names</c> is read-only,
+        /// so the level list is authored through the serialized project settings asset instead. Only writes
+        /// when the list actually differs, so re-running setup leaves already-correct levels untouched.
         /// </summary>
         private static void BuildQualityTiers(TierSpec[] specs, UniversalRenderPipelineAsset[] pipelines)
         {
             string[] wanted = { LowTier, MediumTier, HighTier };
-            string[] current = QualitySettings.names;
-
-            bool same = current != null && current.Length == wanted.Length;
-            if (same)
-            {
-                for (int i = 0; i < wanted.Length; i++)
-                {
-                    if (current[i] != wanted[i]) { same = false; break; }
-                }
-            }
-
-            if (!same) QualitySettings.names = wanted;
+            EnsureQualityTierNames(wanted);
 
             for (int i = 0; i < specs.Length; i++)
             {
@@ -222,6 +213,51 @@ namespace Skyrift.Editor
             }
 
             QualitySettings.SetQualityLevel(DefaultTierIndex, false);
+        }
+
+        /// <summary>
+        /// A quality level's name and the level count live in ProjectSettings/QualitySettings.asset and
+        /// have no runtime setter. Editing the asset through SerializedObject preserves the authored
+        /// per-level values while resizing the list down to the three tiers this project ships.
+        /// </summary>
+        private static void EnsureQualityTierNames(string[] wanted)
+        {
+            Object[] assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset");
+            if (assets == null || assets.Length == 0)
+            {
+                Debug.LogWarning("[Skyrift] QualitySettings.asset not found; quality tier names were left unchanged.");
+                return;
+            }
+
+            var serialized = new SerializedObject(assets[0]);
+            SerializedProperty levels = serialized.FindProperty("m_QualitySettings");
+            if (levels == null || !levels.isArray)
+            {
+                Debug.LogWarning("[Skyrift] QualitySettings.asset has no 'm_QualitySettings' array; tier names were left unchanged.");
+                return;
+            }
+
+            bool same = levels.arraySize == wanted.Length;
+            if (same)
+            {
+                for (int i = 0; i < wanted.Length; i++)
+                {
+                    SerializedProperty name = levels.GetArrayElementAtIndex(i).FindPropertyRelative("name");
+                    if (name == null || name.stringValue != wanted[i]) { same = false; break; }
+                }
+            }
+
+            if (same) return;
+
+            levels.arraySize = wanted.Length;
+            for (int i = 0; i < wanted.Length; i++)
+            {
+                SerializedProperty name = levels.GetArrayElementAtIndex(i).FindPropertyRelative("name");
+                if (name != null) name.stringValue = wanted[i];
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(assets[0]);
         }
 
         private static void ApplyQualitySettings(UniversalRenderPipelineAsset pipeline, in TierSpec spec)
@@ -240,7 +276,7 @@ namespace Skyrift.Editor
             QualitySettings.softVegetation = false;
             QualitySettings.realtimeReflectionProbes = false;
             QualitySettings.billboardsFaceCameraPosition = false;
-            QualitySettings.anisotropicFiltering = spec.Name == LowTier ? AnisotropicFiltering.Disable : AnisotropicFiltering.PerTexture;
+            QualitySettings.anisotropicFiltering = spec.Name == LowTier ? AnisotropicFiltering.Disable : AnisotropicFiltering.Enable;
 
             // URP takes MSAA from its own asset, but the built-in value is kept in step so the Quality
             // Settings window does not report a number that contradicts what the pipeline actually does.

@@ -10,7 +10,6 @@ using Skyrift.Core.Ids;
 using Skyrift.Core.Pooling;
 using Skyrift.Core.Services;
 using Skyrift.Data;
-using Skyrift.Editor;
 using Skyrift.Gameplay;
 using Skyrift.Track;
 using UnityEngine;
@@ -26,7 +25,7 @@ namespace Skyrift.Tests.PlayMode
     /// <b>Why this loads the scene instead of building the systems.</b> <see cref="RunSystems"/> has sixteen
     /// members and <c>ValidateSystems</c> refuses any incomplete bundle, so a hand-wired fixture would test the
     /// run controller against a graph of my own invention — a passing test would not prove that the scene works.
-    /// Loading <see cref="SkyriftPaths.BootScene"/> additively is the only way to cover the wiring the setup
+    /// Loading <see cref="BootScenePath"/> additively is the only way to cover the wiring the setup
     /// tool writes, which is the half nothing else in the pyramid touches.
     ///
     /// It is additive because replacing the test runner's own scene would tear down the harness mid-run, and
@@ -43,6 +42,9 @@ namespace Skyrift.Tests.PlayMode
     /// </summary>
     public abstract class GreyboxSceneFixture
     {
+        /// <summary>Generated Boot scene path, shared with the build-list assertion.</summary>
+        protected const string BootScenePath = "Assets/_Project/Scenes/Boot.unity";
+
         /// <summary>Frames to wait for the boot pipeline. Generous: the first frame also warps shaders.</summary>
         protected const int BootFrames = 240;
 
@@ -86,10 +88,22 @@ namespace Skyrift.Tests.PlayMode
             return service;
         }
 
+        private static bool BootSceneExists()
+        {
+#if UNITY_EDITOR
+            string projectRoot = Path.GetDirectoryName(Application.dataPath);
+            return projectRoot != null && File.Exists(Path.Combine(projectRoot, BootScenePath));
+#else
+            for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
+                if (SceneUtility.GetScenePathByBuildIndex(i) == BootScenePath) return true;
+            return false;
+#endif
+        }
+
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            if (!SkyriftPaths.AssetExists(SkyriftPaths.BootScene))
+            if (!BootSceneExists())
             {
                 // Not a failure: nothing on disk can be booted until the setup tool has run. Inconclusive is
                 // the honest report, and the message says exactly what to do about it.
@@ -106,11 +120,11 @@ namespace Skyrift.Tests.PlayMode
 
             // The unload in TearDown is asynchronous, and two GameRoots in the scene set would make
             // FindObjectOfType a coin toss. Wait for the previous boot to be fully gone.
-            string sceneName = Path.GetFileNameWithoutExtension(SkyriftPaths.BootScene);
+            string sceneName = Path.GetFileNameWithoutExtension(BootScenePath);
             while (SceneManager.GetSceneByName(sceneName).IsValid()) yield return null;
 
             int indexBefore = SceneManager.sceneCount;
-            AsyncOperation load = SceneManager.LoadSceneAsync(SkyriftPaths.BootScene, LoadSceneMode.Additive);
+            AsyncOperation load = SceneManager.LoadSceneAsync(BootScenePath, LoadSceneMode.Additive);
             Assert.That(load, Is.Not.Null, "the additive load never started — the scene asset is unreadable.");
 
             while (!load.isDone) yield return null;

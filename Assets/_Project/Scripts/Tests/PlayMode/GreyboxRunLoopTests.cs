@@ -12,10 +12,11 @@ using Skyrift.Core.Ids;
 using Skyrift.Core.Pooling;
 using Skyrift.Core.Services;
 using Skyrift.Data;
-using Skyrift.Editor;
 using Skyrift.Gameplay;
 using Skyrift.Track;
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -68,20 +69,24 @@ namespace Skyrift.Tests.PlayMode
             // Loading additively works from the editor whether or not the scene is in Build Settings, so the
             // tests above cannot catch the failure that actually ships: a greybox that runs in the editor and
             // launches into a blank player. Asserted here because it is the only place it is cheap to catch.
+#if UNITY_EDITOR
             EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes;
             bool found = false;
             bool enabled = false;
 
             for (int i = 0; i < scenes.Length; i++)
             {
-                if (scenes[i].path != SkyriftPaths.BootScene) continue;
+                if (scenes[i].path != BootScenePath) continue;
                 found = true;
                 enabled = scenes[i].enabled;
                 break;
             }
 
-            Assert.That(found, Is.True, $"{SkyriftPaths.BootScene} is missing from EditorBuildSettings.scenes.");
+            Assert.That(found, Is.True, $"{BootScenePath} is missing from EditorBuildSettings.scenes.");
             Assert.That(enabled, Is.True, "the boot scene is in the build list but switched off.");
+#else
+            Assert.Ignore("EditorBuildSettings is only available in the Unity Editor.");
+#endif
 
             // Nothing to wait for, but a UnityTest must return an enumerator.
             yield break;

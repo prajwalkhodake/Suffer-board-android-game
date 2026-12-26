@@ -34,7 +34,7 @@ namespace Skyrift.Editor
         {
             SkyriftPaths.EnsureFolder(ParentOf(path));
 
-            T existing = AssetDatabase.LoadAssetAtPath<T>(path);
+            T existing = Load<T>(path);
             if (existing != null && !overwrite) return existing;
 
             T created = ScriptableObject.CreateInstance<T>();
@@ -42,6 +42,26 @@ namespace Skyrift.Editor
             // references survive a rebuild. No delete-then-create, which would break every reference.
             AssetDatabase.CreateAsset(created, path);
             return created;
+        }
+
+        /// <summary>
+        /// Loads an asset at <paramref name="path"/>, forcing a synchronous reimport when the file exists
+        /// but does not load as <typeparamref name="T"/>. That is the state a ScriptableObject asset is left
+        /// in when it was authored before its class lived in a matching script file: the editor caches it as
+        /// a missing-script object (m_Script: {fileID: 0}). Importing the file again after the script exists
+        /// lets Unity rebind it through the class identifier it stored, so the asset and its GUID survive.
+        /// </summary>
+        public static T Load<T>(string path) where T : Object
+        {
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null) return asset;
+
+            string fullPath = FullPath(path);
+            if (string.IsNullOrEmpty(fullPath) || !File.Exists(fullPath)) return null;
+
+            AssetDatabase.ImportAsset(path,
+                ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            return AssetDatabase.LoadAssetAtPath<T>(path);
         }
 
         /// <summary>

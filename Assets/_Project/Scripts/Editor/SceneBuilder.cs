@@ -5,6 +5,7 @@ using Skyrift.Data;
 using Skyrift.Gameplay;
 using UnityEditor;
 using UnityEditor.Build;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.InputSystem;
@@ -100,6 +101,7 @@ namespace Skyrift.Editor
                 && SkyriftPaths.AssetExists(SkyriftPaths.BootScene) && !overwrite)
             {
                 EditorSceneManager.OpenScene(SkyriftPaths.BootScene, OpenSceneMode.Single);
+                EnsureInBuildSettings();
                 int problems = Verify(SceneManager.GetActiveScene(), manifest);
                 if (problems == 0)
                     Debug.Log("[Skyrift] Boot scene already authored and fully wired. Left untouched — " +
@@ -181,7 +183,7 @@ namespace Skyrift.Editor
             GameObject lightNode = Node(LightName, world, -1);
             Light light = lightNode.AddComponent<Light>();
             light.type = LightType.Directional;
-            light.renderingLayerMask = 1u;
+            light.renderingLayerMask = 1;
             light.intensity = 1.1f;
             light.color = Color.white;
             // No shadows in the greybox: a 4 GB mid-range device pays the shadow map for no readability gain on
@@ -195,7 +197,7 @@ namespace Skyrift.Editor
             RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogColor = fog;
             RenderSettings.fogDensity = FogDensity;
-            RenderSettings.ambientMode = UnityEngine.AmbientMode.Flat;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = ambient;
 
             return rig;
@@ -283,7 +285,16 @@ namespace Skyrift.Editor
             ObstacleBehaviourCatalog behaviours, AudioCatalog audioCatalog, AudioMixer mixer,
             InputActionAsset inputActions, GameObject hud)
         {
-            var serialized = new SerializedObject(gameRoot);
+            // A SerializedObject wraps the GameRoot component, not its GameObject: a GameObject's serialized
+            // view exposes its own properties (m_Name, m_Component) and would never find BootstrapConfig.
+            GameRoot root = gameRoot.GetComponent<GameRoot>();
+            if (root == null)
+            {
+                Debug.LogError("[Skyrift] " + GameRootName + " has no GameRoot component; the scene cannot be wired.");
+                return;
+            }
+
+            var serialized = new SerializedObject(root);
             SerializedProperty config = serialized.FindProperty("config");
             if (config == null)
             {
@@ -344,7 +355,7 @@ namespace Skyrift.Editor
             Int(config, "fixedSeed", 0);
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            EditorUtility.SetDirty(gameRoot);
+            EditorUtility.SetDirty(root);
         }
 
         /// <summary>Tuples rather than a builder: the field set is the boot pipeline's requirement list.</summary>
@@ -392,9 +403,9 @@ namespace Skyrift.Editor
         {
             if (prefab == null) return null;
 
-            // PrefabUtility.Instantiate, not Object.Instantiate: it keeps the prefab connection, so a later
+            // PrefabUtility.InstantiatePrefab, not Object.Instantiate: it keeps the prefab connection, so a later
             // rebuild of a gb_ prefab updates the scene instance and its GUID-stuck references.
-            return PrefabUtility.Instantiate(prefab, parent) as GameObject;
+            return PrefabUtility.InstantiatePrefab(prefab, parent) as GameObject;
         }
 
         private static T FindComponent<T>(Transform root) where T : Component
@@ -428,9 +439,20 @@ namespace Skyrift.Editor
                 return 1;
             }
 
-            var serialized = new SerializedObject(gameRoot);
+            GameRoot gameRootComponent = gameRoot.GetComponent<GameRoot>();
+            if (gameRootComponent == null)
+            {
+                Debug.LogError($"[Skyrift] Boot scene: {GameRootName} has no GameRoot component.");
+                return 1;
+            }
+
+            var serialized = new SerializedObject(gameRootComponent);
             SerializedProperty config = serialized.FindProperty("config");
-            if (config == null) return 1;
+            if (config == null)
+            {
+                Debug.LogError($"[Skyrift] Boot scene: GameRoot has no serialized 'config' field.");
+                return 1;
+            }
 
             string[] required =
             {

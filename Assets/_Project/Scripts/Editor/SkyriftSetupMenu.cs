@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Skyrift.Data;
 using UnityEditor;
 using UnityEngine;
@@ -112,7 +111,7 @@ namespace Skyrift.Editor
 
         private static void RunAll(bool overwrite)
         {
-            Stopwatch watch = Stopwatch.StartNew();
+            System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
             string label = overwrite ? "rebuild (overwrite)" : "build";
             Debug.Log($"[Skyrift] === M1 greybox {label}: 9 phases in dependency order ===");
 

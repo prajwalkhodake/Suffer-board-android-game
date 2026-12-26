@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
 using Skyrift.Core.Pooling;
@@ -189,7 +190,7 @@ namespace Skyrift.Tests.PlayMode
             Assert.That(pool.Stats.OverflowCount, Is.EqualTo(1));
             Assert.That(pool.Stats.Created, Is.EqualTo(3), "and not one Instantiate happened");
             Assert.That(pool.Stats.Active, Is.EqualTo(3), "the sacrificed instance was re-issued, not duplicated");
-            Assert.That(eldest.DespawnCount, Is.EqualTo(1), "recycling runs the release hook, so nothing stale survives");
+            Assert.That(((TestEntity)eldest).DespawnCount, Is.EqualTo(1), "recycling runs the release hook, so nothing stale survives");
         }
 
         [Test]
@@ -337,6 +338,7 @@ namespace Skyrift.Tests.PlayMode
             List<string> reported = new List<string>(4);
             PoolRegistry registry = new PoolRegistry(key => reported.Add(key));
             registry.Register(new PoolEntry { key = "pool_tight", prefab = template, prewarm = 1 }, parent);
+            registry.PrewarmAll();
             registry.SetGrowthAllowed(false);
 
             IObjectPool<PooledEntity> pool = registry.GetPool("pool_tight");
@@ -376,7 +378,7 @@ namespace Skyrift.Tests.PlayMode
             }
 
             ProfilerRecorder recorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
-            if (!recorder.valid)
+            if (!recorder.Valid)
             {
                 recorder.Dispose();
                 Assert.Ignore("The GC Allocated In Frame counter is not available; the profiler module must be enabled.");

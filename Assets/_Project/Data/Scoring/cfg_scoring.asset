@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: daea2fe9afa7742e1adb95dc23f55600, type: 3}
+  m_Name: cfg_scoring
+  m_EditorClassIdentifier: 
+  id: cfg_scoring
+  displayNameKey: config.scoring.name
+  distanceWeight: 1
+  kindWeights:
+  - kind: 0
+    weight: 10
+  - kind: 1
+    weight: 50
+  - kind: 2
+    weight: 25
+  - kind: 3
+    weight: 15
+  - kind: 4
+    weight: 0
+  - kind: 5
+    weight: 0
+  comboWindow: 1.6
+  comboMax: 25
+  comboBonusPerStep: 4
+  missionSetMultiplierStep: 0.5

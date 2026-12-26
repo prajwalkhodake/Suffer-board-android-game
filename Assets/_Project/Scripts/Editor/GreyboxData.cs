@@ -304,12 +304,32 @@ namespace Skyrift.Editor
                     c.entries.Add(new ObstacleBehaviourCatalog.Entry { behaviourId = GreyboxContent.BehaviourRamp, behaviour = ramp });
                 });
 
+            // An existing catalog cached while its behaviour assets were unloadable still holds null refs.
+            // Reload it once the behaviours are valid so its GUID references resolve against the fresh objects.
+            if (catalog != null && HasUnassignedEntry(catalog))
+            {
+                AssetDatabase.ImportAsset(BehaviourCatalogPath,
+                    ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+                catalog = AssetDatabase.LoadAssetAtPath<ObstacleBehaviourCatalog>(BehaviourCatalogPath);
+            }
+
             // The catalog caches its id→asset index and only clears it from OnValidate, which a script write
             // does not fire. Without this the first run after a rebuild resolves behaviour ids against the
             // index built from the previous content.
             catalog?.InvalidateIndex();
 
             return catalog;
+        }
+
+        private static bool HasUnassignedEntry(ObstacleBehaviourCatalog catalog)
+        {
+            if (catalog.entries == null) return false;
+            for (int i = 0; i < catalog.entries.Count; i++)
+            {
+                ObstacleBehaviourCatalog.Entry entry = catalog.entries[i];
+                if (entry != null && entry.behaviour == null) return true;
+            }
+            return false;
         }
 
         // ── Pools ───────────────────────────────────────────────────────────────────────────────────────
@@ -402,7 +422,7 @@ namespace Skyrift.Editor
         private static T Author<T>(string path, bool overwrite, string id, string displayNameKey, Action<T> write)
             where T : DefinitionBase
         {
-            T existing = AssetDatabase.LoadAssetAtPath<T>(path);
+            T existing = AssetAuthoring.Load<T>(path);
             if (existing != null && !overwrite) return existing;
 
             T asset = AssetAuthoring.Resolve<T>(path, true);
@@ -419,7 +439,7 @@ namespace Skyrift.Editor
         /// <summary><see cref="Author{T}"/> for a ScriptableObject that is not a definition, such as the behaviour catalog.</summary>
         private static T AuthorAsset<T>(string path, bool overwrite, Action<T> write) where T : ScriptableObject
         {
-            T existing = AssetDatabase.LoadAssetAtPath<T>(path);
+            T existing = AssetAuthoring.Load<T>(path);
             if (existing != null && !overwrite) return existing;
 
             T asset = AssetAuthoring.Resolve<T>(path, true);

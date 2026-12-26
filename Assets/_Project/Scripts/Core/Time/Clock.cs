@@ -25,7 +25,10 @@ namespace Skyrift.Core.Time
     /// <summary>Deterministic clock for EditMode/PlayMode tests.</summary>
     public sealed class ManualClock : IClock
     {
-        private long _ticks = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).Ticks;
+        // Starts at zero rather than DateTime's ~6.4e17 epoch ticks. NowUtcTicks is a double, and at that
+        // magnitude a double cannot even represent 128 ticks, which turns 0.25 s into 2,499,968 ticks and
+        // breaks every exact buffer-window boundary. Consumers only ever compare differences or ages.
+        private long _ticks;
 
         public float DeltaTime { get; private set; }
         public float UnscaledDeltaTime => DeltaTime;
@@ -34,7 +37,7 @@ namespace Skyrift.Core.Time
         public void Advance(float seconds)
         {
             DeltaTime = seconds;
-            _ticks += (long)(seconds * TimeSpan.TicksPerSecond);
+            _ticks += (long)Math.Round(seconds * (double)TimeSpan.TicksPerSecond);
         }
     }
 
