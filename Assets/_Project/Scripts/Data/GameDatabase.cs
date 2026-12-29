@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Skyrift.Core;
 using Skyrift.Core.Ids;
@@ -68,6 +69,13 @@ namespace Skyrift.Data
         IRepository<PowerUpDefinition> PowerUps { get; }
         IRepository<RewardTableDefinition> RewardTables { get; }
         IRepository<CollectionEventDefinition> CollectionEvents { get; }
+        IRepository<CharacterDefinition> Characters { get; }
+        IRepository<OutfitDefinition> Outfits { get; }
+        IRepository<BoardDefinition> Boards { get; }
+        IRepository<TrailDefinition> Trails { get; }
+        IRepository<PerkDefinition> Perks { get; }
+        IRepository<ShopItemDefinition> ShopItems { get; }
+        IRepository<TutorialDefinition> Tutorials { get; }
         CatalogManifest Manifest { get; }
         BalanceConfig Balance { get; }
         TrackGenerationConfig TrackGeneration { get; }
@@ -76,6 +84,10 @@ namespace Skyrift.Data
         PoolCatalog Pools { get; }
         ContinueConfig Continue { get; }
         AudioConfig Audio { get; }
+        AdsConfig Ads { get; }
+        EconomyConfig Economy { get; }
+        UILocalizationConfig Localization { get; }
+        RemoteConfigDefaults RemoteConfigDefaults { get; }
         bool IsValid { get; }
     }
 
@@ -90,6 +102,13 @@ namespace Skyrift.Data
         public IRepository<PowerUpDefinition> PowerUps { get; }
         public IRepository<RewardTableDefinition> RewardTables { get; }
         public IRepository<CollectionEventDefinition> CollectionEvents { get; }
+        public IRepository<CharacterDefinition> Characters { get; }
+        public IRepository<OutfitDefinition> Outfits { get; }
+        public IRepository<BoardDefinition> Boards { get; }
+        public IRepository<TrailDefinition> Trails { get; }
+        public IRepository<PerkDefinition> Perks { get; }
+        public IRepository<ShopItemDefinition> ShopItems { get; }
+        public IRepository<TutorialDefinition> Tutorials { get; }
         public CatalogManifest Manifest { get; }
         public BalanceConfig Balance => Manifest.balance;
         public TrackGenerationConfig TrackGeneration => Manifest.trackGeneration;
@@ -98,6 +117,10 @@ namespace Skyrift.Data
         public PoolCatalog Pools => Manifest.poolCatalog;
         public ContinueConfig Continue => Manifest.continueConfig;
         public AudioConfig Audio => Manifest.audio;
+        public AdsConfig Ads => Manifest?.adsConfig;
+        public EconomyConfig Economy => Manifest?.economyConfig;
+        public UILocalizationConfig Localization => Manifest?.localizationConfig;
+        public RemoteConfigDefaults RemoteConfigDefaults => Manifest?.remoteConfigDefaults;
         public bool IsValid { get; }
 
         public GameDatabase(CatalogManifest manifest, ValidationReport report)
@@ -111,6 +134,13 @@ namespace Skyrift.Data
             PowerUps = new Repository<PowerUpDefinition>(manifest?.powerUps, report);
             RewardTables = new Repository<RewardTableDefinition>(manifest?.rewardTables, report);
             CollectionEvents = new Repository<CollectionEventDefinition>(manifest?.collectionEvents, report);
+            Characters = new Repository<CharacterDefinition>(manifest?.characters, report);
+            Outfits = new Repository<OutfitDefinition>(manifest?.outfits, report);
+            Boards = new Repository<BoardDefinition>(manifest?.boards, report);
+            Trails = new Repository<TrailDefinition>(manifest?.trails, report);
+            Perks = new Repository<PerkDefinition>(manifest?.perks, report);
+            ShopItems = new Repository<ShopItemDefinition>(manifest?.shopItems, report);
+            Tutorials = new Repository<TutorialDefinition>(manifest?.tutorials, report);
 
             manifest?.Validate(report);
             IsValid = report != null && report.IsValid;
@@ -178,6 +208,7 @@ namespace Skyrift.Data
                 report.Error(t, Audio.Id, "pool_ref", $"Audio voice pool '{Audio.voicePoolKey}' is not in the PoolCatalog.");
 
             ValidateCollectibleCrossReferences(report);
+            ValidateMetaCrossReferences(report);
 
             return report.IsValid ? Result.Ok() : Result.Fail(ErrorCodes.CatalogInvalid, $"{report.ErrorCount} catalog error(s).");
         }
@@ -256,6 +287,113 @@ namespace Skyrift.Data
                         report.Error(t, e.Id, "letter_ref", $"Letter collectible '{e.letterCollectibleIds[j]}' does not resolve.");
                 }
             }
+        }
+
+        /// <summary>
+        /// M3 cross-references (TECH_DOC §5.1, §5.2, §5.10, §5.11): character perks and default outfits,
+        /// one default cosmetic per owner, shop contents and IAP product ids, and currency ids.
+        /// </summary>
+        private void ValidateMetaCrossReferences(ValidationReport report)
+        {
+            const string t = nameof(GameDatabase);
+
+            // Characters → perks and default outfit.
+            for (int i = 0; i < Characters.Count; i++)
+            {
+                CharacterDefinition c = Characters.All[i];
+                if (!string.IsNullOrEmpty(c.perkId) && !Perks.TryGet(c.perkId, out _))
+                    report.Error(t, c.Id, "perk_ref", $"Perk '{c.perkId}' does not resolve.");
+
+                if (!string.IsNullOrEmpty(c.defaultOutfitId))
+                {
+                    if (!Outfits.TryGet(c.defaultOutfitId, out OutfitDefinition outfit))
+                        report.Error(t, c.Id, "outfit_ref", $"defaultOutfitId '{c.defaultOutfitId}' does not resolve.");
+                    else if (outfit.ownerCharacterId != c.Id.Value)
+                        report.Error(t, c.Id, "outfit_owner", $"defaultOutfitId '{c.defaultOutfitId}' belongs to '{outfit.ownerCharacterId}', not this character.");
+                }
+            }
+
+            // Exactly one default outfit per character; exactly one default board and trail overall.
+            var outfitDefaults = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int i = 0; i < Outfits.Count; i++)
+            {
+                OutfitDefinition o = Outfits.All[i];
+                if (string.IsNullOrEmpty(o.ownerCharacterId) || !Characters.TryGet(o.ownerCharacterId, out _))
+                    report.Error(t, o.Id, "owner_ref", $"ownerCharacterId '{o.ownerCharacterId}' does not resolve.");
+                if (o.isDefault && !o.retired)
+                {
+                    outfitDefaults.TryGetValue(o.ownerCharacterId ?? string.Empty, out int count);
+                    outfitDefaults[o.ownerCharacterId ?? string.Empty] = count + 1;
+                }
+            }
+            for (int i = 0; i < Characters.Count; i++)
+            {
+                CharacterDefinition c = Characters.All[i];
+                outfitDefaults.TryGetValue(c.Id.Value, out int count);
+                if (count != 1)
+                    report.Error(t, c.Id, "outfit_default", $"Character must have exactly one default outfit (found {count}).");
+            }
+            ValidateSingleDefault(t, "board", Boards.Count, i => Boards.All[i].isDefault && !Boards.All[i].retired, report);
+            ValidateSingleDefault(t, "trail", Trails.Count, i => Trails.All[i].isDefault && !Trails.All[i].retired, report);
+
+            // Shop items → contents, currencies, unique product ids.
+            var productIds = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < ShopItems.Count; i++)
+            {
+                ShopItemDefinition item = ShopItems.All[i];
+                if (item.purchaseKind == PurchaseKind.Iap && !string.IsNullOrEmpty(item.iapProductId)
+                    && !productIds.Add(item.iapProductId))
+                    report.Error(t, item.Id, "iap_product_unique", $"Duplicate Iap product id '{item.iapProductId}'.");
+
+                RewardBundle bundle = item.contents;
+                if (bundle == null) continue;
+
+                if (bundle.currencies != null)
+                {
+                    for (int b = 0; b < bundle.currencies.Length; b++)
+                    {
+                        CurrencyAmount amount = bundle.currencies[b];
+                        if (amount.amount <= 0 || string.IsNullOrEmpty(amount.currencyId)) continue;
+                        if (Economy != null && Economy.currencyIds != null && Array.IndexOf(Economy.currencyIds, amount.currencyId) < 0)
+                            report.Error(t, item.Id, "currency_ref", $"Currency '{amount.currencyId}' is not declared in EconomyConfig.currencyIds.");
+                    }
+                }
+
+                if (bundle.itemIds != null)
+                {
+                    for (int b = 0; b < bundle.itemIds.Length; b++)
+                    {
+                        string id = bundle.itemIds[b];
+                        if (string.IsNullOrEmpty(id)) continue;
+                        if (!IsOwnableContentId(id))
+                            report.Error(t, item.Id, "item_ref", $"Shop item contents reference unknown item '{id}'.");
+                    }
+                }
+
+                if (bundle.powerUpIds != null)
+                {
+                    for (int b = 0; b < bundle.powerUpIds.Length; b++)
+                    {
+                        string id = bundle.powerUpIds[b];
+                        if (!string.IsNullOrEmpty(id) && !PowerUps.TryGet(id, out _))
+                            report.Error(t, item.Id, "powerup_ref", $"Shop item contents reference unknown power-up '{id}'.");
+                    }
+                }
+            }
+        }
+
+        private static void ValidateSingleDefault(string type, string what, int count, Func<int, bool> isDefault, ValidationReport report)
+        {
+            int defaults = 0;
+            for (int i = 0; i < count; i++) if (isDefault(i)) defaults++;
+            if (defaults != 1)
+                report.Error(type, what, "default_unique", $"Expected exactly one default {what} (found {defaults}).");
+        }
+
+        private bool IsOwnableContentId(string id)
+        {
+            return Characters.TryGet(id, out _) || Outfits.TryGet(id, out _)
+                   || Boards.TryGet(id, out _) || Trails.TryGet(id, out _);
         }
 
         private bool PoolHasKey(string key)

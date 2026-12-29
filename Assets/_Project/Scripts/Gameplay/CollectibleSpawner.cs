@@ -544,6 +544,13 @@ namespace Skyrift.Gameplay
             private static readonly Repository<PowerUpDefinition> EmptyPowerUps = new Repository<PowerUpDefinition>(null, null);
             private static readonly Repository<RewardTableDefinition> EmptyRewardTables = new Repository<RewardTableDefinition>(null, null);
             private static readonly Repository<CollectionEventDefinition> EmptyEvents = new Repository<CollectionEventDefinition>(null, null);
+            private static readonly Repository<CharacterDefinition> EmptyCharacters = new Repository<CharacterDefinition>(null, null);
+            private static readonly Repository<OutfitDefinition> EmptyOutfits = new Repository<OutfitDefinition>(null, null);
+            private static readonly Repository<BoardDefinition> EmptyBoards = new Repository<BoardDefinition>(null, null);
+            private static readonly Repository<TrailDefinition> EmptyTrails = new Repository<TrailDefinition>(null, null);
+            private static readonly Repository<PerkDefinition> EmptyPerks = new Repository<PerkDefinition>(null, null);
+            private static readonly Repository<ShopItemDefinition> EmptyShopItems = new Repository<ShopItemDefinition>(null, null);
+            private static readonly Repository<TutorialDefinition> EmptyTutorials = new Repository<TutorialDefinition>(null, null);
 
             public IRepository<WorldDefinition> Worlds => EmptyWorlds;
             public IRepository<ChunkDefinition> Chunks => EmptyChunks;
@@ -553,6 +560,13 @@ namespace Skyrift.Gameplay
             public IRepository<PowerUpDefinition> PowerUps => EmptyPowerUps;
             public IRepository<RewardTableDefinition> RewardTables => EmptyRewardTables;
             public IRepository<CollectionEventDefinition> CollectionEvents => EmptyEvents;
+            public IRepository<CharacterDefinition> Characters => EmptyCharacters;
+            public IRepository<OutfitDefinition> Outfits => EmptyOutfits;
+            public IRepository<BoardDefinition> Boards => EmptyBoards;
+            public IRepository<TrailDefinition> Trails => EmptyTrails;
+            public IRepository<PerkDefinition> Perks => EmptyPerks;
+            public IRepository<ShopItemDefinition> ShopItems => EmptyShopItems;
+            public IRepository<TutorialDefinition> Tutorials => EmptyTutorials;
             public CatalogManifest Manifest => null;
             public BalanceConfig Balance => null;
             public TrackGenerationConfig TrackGeneration => null;
@@ -561,6 +575,10 @@ namespace Skyrift.Gameplay
             public PoolCatalog Pools => null;
             public ContinueConfig Continue => null;
             public AudioConfig Audio => null;
+            public AdsConfig Ads => null;
+            public EconomyConfig Economy => null;
+            public UILocalizationConfig Localization => null;
+            public RemoteConfigDefaults RemoteConfigDefaults => null;
             public bool IsValid => false;
         }
     }

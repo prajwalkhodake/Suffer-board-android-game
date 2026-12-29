@@ -1,0 +1,544 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "IUINavigator interface + implementation": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533826542
+      }
+    ],
+    "Screen prefab container (ScreenHost under UIRoot)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533826667
+      }
+    ],
+    "Screen lifecycle (show, hide, close)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533826724
+      }
+    ],
+    "Safe-area fitter for notches": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533826762
+      }
+    ],
+    "Portrait orientation lock": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533826808
+      }
+    ],
+    "Splash screen (3s fade-in logo)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533826880
+      }
+    ],
+    "Loading screen (Addressables progress bar)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533826914
+      }
+    ],
+    "Flow integration (Boot → Splash → Loading → Home)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533826947
+      }
+    ],
+    "Home screen layout (play, shop, missions, settings, character)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533826980
+      }
+    ],
+    "Play button → RunFlow": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827014
+      }
+    ],
+    "Navigation between Home subscreens": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827047
+      }
+    ],
+    "Exit game button": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827081
+      }
+    ],
+    "CharacterDefinition ScriptableObject": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827116
+      }
+    ],
+    "Character grid layout": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827149
+      }
+    ],
+    "Owned/locked/preview state": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827187
+      }
+    ],
+    "Select button → RunFlow": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827227
+      }
+    ],
+    "ShopItemDefinition ScriptableObject": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827262
+      }
+    ],
+    "Currency packs (coins, keys, premium)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827298
+      }
+    ],
+    "IAP integration stubs (M5 wires real IAP)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827332
+      }
+    ],
+    "Purchase flow (simulated, M5 upgrades)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827367
+      }
+    ],
+    "Volume controls (music, SFX)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827398
+      }
+    ],
+    "Graphics quality selection": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827436
+      }
+    ],
+    "Language selection (English base, pseudo-locale)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827473
+      }
+    ],
+    "Privacy policy link": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827504
+      }
+    ],
+    "Restore purchases button (M5 implementation)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827535
+      }
+    ],
+    "StringTable integration (Localization package)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827565
+      }
+    ],
+    "English string table (all UI text)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827599
+      }
+    ],
+    "Pseudo-locale (all strings → [EN]Text[EN])": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827632
+      }
+    ],
+    "Per-locale TMP font assets": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827665
+      }
+    ],
+    "SaveSlices: player, wallet, progression, meta": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827702
+      }
+    ],
+    "SaveSchema v1 JSON structure": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827743
+      }
+    ],
+    "Encryption (AES-256 or XOR choice)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827793
+      }
+    ],
+    "Atomic write (write to temp, rename on success)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827836
+      }
+    ],
+    "Fallback (corrupted save → fresh start + telemetry)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827868
+      }
+    ],
+    "SaveMigrator: v0 → v1 path": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827920
+      }
+    ],
+    "Migration tests (EditMode fixtures)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827952
+      }
+    ],
+    "Load flow (load → validate version → migrate → hydrate)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533827986
+      }
+    ],
+    "CharacterDefinition (id, name, perk, unlock_cost, levels)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828019
+      }
+    ],
+    "OutfitDefinition (per character skins)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828050
+      }
+    ],
+    "BoardDefinition (hoverboard skins)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828086
+      }
+    ],
+    "TrailDefinition (visual effects)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828120
+      }
+    ],
+    "Ownership tracking in save": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828152
+      }
+    ],
+    "Continue screen layout (countdown, keys needed, ad button)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828186
+      }
+    ],
+    "Timer countdown display": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828221
+      }
+    ],
+    "Keys cost visual": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828253
+      }
+    ],
+    "\"Watch ad\" button (M5 wires real ads)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828290
+      }
+    ],
+    "Results layout (score, distance, coins earned, highest combo)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828323
+      }
+    ],
+    "Reward breakdown": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828363
+      }
+    ],
+    "Next run button → RunFlow": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828424
+      }
+    ],
+    "Home button → Home screen": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828456
+      }
+    ],
+    "Pause overlay (pause gameplay when opened)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828489
+      }
+    ],
+    "Resume button → gameplay resumes": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828525
+      }
+    ],
+    "Settings button → Settings screen (modal overlay)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828557
+      }
+    ],
+    "Quit button → Home screen": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828591
+      }
+    ],
+    "Score display (live update during run)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828625
+      }
+    ],
+    "Coin counter (live update on pickup)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828656
+      }
+    ],
+    "Distance counter (live update per tick)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828693
+      }
+    ],
+    "Combo counter (live update with combo state)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828727
+      }
+    ],
+    "Speed indicator (optional, nice-to-have)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828756
+      }
+    ],
+    "TutorialDefinition (data-driven steps)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828792
+      }
+    ],
+    "Guided swipe detection (highlight lane change)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828829
+      }
+    ],
+    "First run flag in save (runs tutorial on first play)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828861
+      }
+    ],
+    "Skip button": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828898
+      }
+    ],
+    "Profile: highest_score, lifetime_distance, play_count": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533828931
+      }
+    ],
+    "Wallet hydration from save (coins, keys, premium)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533829134
+      }
+    ],
+    "Character/outfit selection persistence": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533829200
+      }
+    ],
+    "Level progression (cosmetic levels, earned coins/keys)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533829255
+      }
+    ],
+    "All 16 subtasks completed": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533829308
+      }
+    ],
+    "50-70 EditMode test cases added (save migrations, screen navigation, unlock rules)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533829370
+      }
+    ],
+    "20-30 PlayMode test cases added (screen lifecycle, safe-area on different aspect ratios)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533829422
+      }
+    ],
+    "Zero GC allocations in UI frame loop (measured)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533829475
+      }
+    ],
+    "0 compilation errors": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533829531
+      }
+    ],
+    "Catalog validation clean": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533829589
+      }
+    ],
+    "All UI screens navigable from Home": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533829638
+      }
+    ],
+    "Save persists across app close (tested)": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533829688
+      }
+    ],
+    "Safe-area respected on notched devices": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533829737
+      }
+    ],
+    "English + pseudo-locale working": [
+      {
+        "executionId": "c75939a8-d4b2-40ca-84f0-a77d17ceb50c",
+        "chatSessionId": "sess_e5fa58d3-ee39-4f48-99a4-33efff502615",
+        "timestamp": 1798533829788
+      }
+    ]
+  }
+}

@@ -25,6 +25,15 @@ namespace Skyrift.Data
         public RewardTableDefinition[] rewardTables;
         public CollectionEventDefinition[] collectionEvents;
 
+        [Header("M3: Meta content")]
+        public CharacterDefinition[] characters;
+        public OutfitDefinition[] outfits;
+        public BoardDefinition[] boards;
+        public TrailDefinition[] trails;
+        public PerkDefinition[] perks;
+        public ShopItemDefinition[] shopItems;
+        public TutorialDefinition[] tutorials;
+
         [Header("Configs")]
         public BalanceConfig balance;
         public TrackGenerationConfig trackGeneration;
@@ -33,6 +42,12 @@ namespace Skyrift.Data
         public PoolCatalog poolCatalog;
         public ContinueConfig continueConfig;
         public AudioConfig audio;
+
+        [Header("M3: Configs")]
+        public AdsConfig adsConfig;
+        public EconomyConfig economyConfig;
+        public UILocalizationConfig localizationConfig;
+        public RemoteConfigDefaults remoteConfigDefaults;
 
         public override void Validate(ValidationReport report)
         {
@@ -46,6 +61,12 @@ namespace Skyrift.Data
             if (poolCatalog == null) report.Error(t, Id, "config", "poolCatalog is missing.");
             if (continueConfig == null) report.Error(t, Id, "config", "continueConfig is missing.");
             if (audio == null) report.Error(t, Id, "config", "audio config is missing.");
+            if (adsConfig == null) report.Error(t, Id, "config", "adsConfig is missing.");
+            if (economyConfig == null) report.Error(t, Id, "config", "economyConfig is missing.");
+            if (localizationConfig == null) report.Error(t, Id, "config", "localizationConfig is missing.");
+            if (remoteConfigDefaults == null) report.Error(t, Id, "config", "remoteConfigDefaults is missing.");
+            if (characters == null || characters.Length == 0) report.Error(t, Id, "characters", "At least one character is required.");
+            if (tutorials == null || tutorials.Length == 0) report.Error(t, Id, "tutorials", "At least one tutorial definition is required.");
             if (worlds == null || worlds.Length == 0) report.Error(t, Id, "worlds", "At least one world is required.");
             if (chunks == null || chunks.Length == 0) report.Error(t, Id, "chunks", "At least one chunk is required.");
 
@@ -59,6 +80,10 @@ namespace Skyrift.Data
             poolCatalog?.Validate(report);
             continueConfig?.Validate(report);
             audio?.Validate(report);
+            adsConfig?.Validate(report);
+            economyConfig?.Validate(report);
+            localizationConfig?.Validate(report);
+            remoteConfigDefaults?.Validate(report);
         }
     }
 

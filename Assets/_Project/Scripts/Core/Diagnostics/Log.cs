@@ -14,7 +14,8 @@ namespace Skyrift.Core.Diagnostics
         Services,
         Audio,
         UI,
-        Pooling
+        Pooling,
+        Save
     }
 
     /// <summary>
