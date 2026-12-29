@@ -160,6 +160,7 @@ namespace Skyrift.Data
         public string claimId = string.Empty;
         public int dailyStreak;
         public long lastClaimUtcTicks;
+        public DailyRewardState dailyRewardState;
     }
 
     // ── Run ──────────────────────────────────────────────────────────────────────────────────────────

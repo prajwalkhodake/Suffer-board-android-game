@@ -49,6 +49,11 @@ namespace Skyrift.Data
         public UILocalizationConfig localizationConfig;
         public RemoteConfigDefaults remoteConfigDefaults;
 
+        [Header("M4: Missions & Events")]
+        public MissionDefinition[] missions;
+        public EventDefinition[] events;
+        public DailyRewardDefinition dailyRewards;
+
         public override void Validate(ValidationReport report)
         {
             base.Validate(report);
@@ -69,6 +74,9 @@ namespace Skyrift.Data
             if (tutorials == null || tutorials.Length == 0) report.Error(t, Id, "tutorials", "At least one tutorial definition is required.");
             if (worlds == null || worlds.Length == 0) report.Error(t, Id, "worlds", "At least one world is required.");
             if (chunks == null || chunks.Length == 0) report.Error(t, Id, "chunks", "At least one chunk is required.");
+            if (missions == null || missions.Length == 0) report.Warning(t, Id, "missions", "No missions defined (OK for early phase).");
+            if (events == null || events.Length == 0) report.Warning(t, Id, "events", "No events defined (OK for early phase).");
+            if (dailyRewards == null) report.Warning(t, Id, "dailyRewards", "Daily reward definition missing (OK for early phase).");
 
             // Configs are single assets, not repository entries, so nothing else validates them. Running
             // their rules here is what makes a bad authored number a boot-time report instead of a

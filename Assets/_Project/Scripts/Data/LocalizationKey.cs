@@ -162,6 +162,22 @@ namespace Skyrift.Data
         public const string UiLeaderboardsLocal = "ui.leaderboards.local";
         public const string UiLeaderboardsSignIn = "ui.leaderboards.sign_in";
 
+        // ── Missions (M4+) ──────────────────────────────────────────────────────────────
+        public const string UiMissionsTitle = "ui.missions.title";
+        public const string UiMissionsEasy = "ui.missions.easy";
+        public const string UiMissionsNormal = "ui.missions.normal";
+        public const string UiMissionsHard = "ui.missions.hard";
+        public const string UiMissionsBonus = "ui.missions.bonus";
+        public const string UiMissionsRefreshTime = "ui.missions.refresh_time";
+        public const string UiMissionsCompleted = "ui.missions.completed";
+        public const string UiMissionsProgress = "ui.missions.progress";
+        public const string UiMissionsReward = "ui.missions.reward";
+        public const string UiMissionsTaskDistance = "ui.missions.task.distance";
+        public const string UiMissionsTaskCoins = "ui.missions.task.coins";
+        public const string UiMissionsTaskCombo = "ui.missions.task.combo";
+        public const string UiMissionsTaskPowerUp = "ui.missions.task.power_up";
+        public const string UiMissionsTaskCharacter = "ui.missions.task.character";
+
         // ── Tutorial ─────────────────────────────────────────────────────────────────────────────────
         public const string UiTutorialJump = "ui.tutorial.jump";
         public const string UiTutorialDodgeLeft = "ui.tutorial.dodge_left";
