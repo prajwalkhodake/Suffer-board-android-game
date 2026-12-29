@@ -55,6 +55,11 @@ namespace Skyrift.Gameplay
             _bus.Subscribe<RunEndedEvent>(OnRunEnded);
             _bus.Subscribe<ContinueOfferedEvent>(OnContinueOffered);
             _bus.Subscribe<RunContinuedEvent>(OnRunContinued);
+            _bus.Subscribe<CollectibleCollectedEvent>(OnCollectibleCollected);
+            _bus.Subscribe<PowerUpActivatedEvent>(OnPowerUpActivated);
+            _bus.Subscribe<PowerUpChargeConsumedEvent>(OnPowerUpChargeConsumed);
+            _bus.Subscribe<WordCompletedEvent>(OnWordCompleted);
+            _bus.Subscribe<MysteryBoxOpenedEvent>(OnMysteryBoxOpened);
         }
 
         public void Unsubscribe()
@@ -76,6 +81,11 @@ namespace Skyrift.Gameplay
             _bus.Unsubscribe<RunEndedEvent>(OnRunEnded);
             _bus.Unsubscribe<ContinueOfferedEvent>(OnContinueOffered);
             _bus.Unsubscribe<RunContinuedEvent>(OnRunContinued);
+            _bus.Unsubscribe<CollectibleCollectedEvent>(OnCollectibleCollected);
+            _bus.Unsubscribe<PowerUpActivatedEvent>(OnPowerUpActivated);
+            _bus.Unsubscribe<PowerUpChargeConsumedEvent>(OnPowerUpChargeConsumed);
+            _bus.Unsubscribe<WordCompletedEvent>(OnWordCompleted);
+            _bus.Unsubscribe<MysteryBoxOpenedEvent>(OnMysteryBoxOpened);
         }
 
         public void Dispose()
@@ -151,6 +161,50 @@ namespace Skyrift.Gameplay
         private void OnContinueOffered(ContinueOfferedEvent evt) => _audio.PlaySfx(SfxIds.ContinueOffer);
 
         private void OnRunContinued(RunContinuedEvent evt) => _audio.PlaySfx(SfxIds.ContinueGranted);
+
+        private void OnCollectibleCollected(CollectibleCollectedEvent evt)
+        {
+            if (evt.CollectibleId.IsValid && _database != null
+                && _database.Collectibles.TryGet(evt.CollectibleId, out CollectibleDefinition def) && def != null
+                && !string.IsNullOrEmpty(def.sfxId))
+            {
+                _audio.PlaySfx(def.sfxId);
+                return;
+            }
+
+            switch (evt.Kind)
+            {
+                case CollectibleKind.Coin: _audio.PlaySfx(SfxIds.Coin); break;
+                case CollectibleKind.Key: _audio.PlaySfx(SfxIds.Key); break;
+                case CollectibleKind.Gem: _audio.PlaySfx(SfxIds.Gem); break;
+                case CollectibleKind.Letter: _audio.PlaySfx(SfxIds.Letter); break;
+                // Power-up pickups and mystery boxes announce themselves via their own domain events
+                // (PowerUpActivatedEvent / MysteryBoxOpenedEvent), so no double cue here.
+            }
+        }
+
+        private void OnPowerUpActivated(PowerUpActivatedEvent evt)
+        {
+            if (_database != null && evt.PowerUpId.IsValid
+                && _database.PowerUps.TryGet(evt.PowerUpId, out PowerUpDefinition def) && def != null
+                && !string.IsNullOrEmpty(def.sfxId))
+            {
+                _audio.PlaySfx(def.sfxId);
+                return;
+            }
+
+            _audio.PlaySfx(SfxIds.PowerUp);
+        }
+
+        private void OnPowerUpChargeConsumed(PowerUpChargeConsumedEvent evt)
+        {
+            // Spending a shield charge is the sound of a hit being deflected; the graze cue already played
+            // from ContactResolvedEvent, so stay quiet here to avoid stacking two bright cues on one frame.
+        }
+
+        private void OnWordCompleted(WordCompletedEvent evt) => _audio.PlaySfx(SfxIds.WordComplete);
+
+        private void OnMysteryBoxOpened(MysteryBoxOpenedEvent evt) => _audio.PlaySfx(SfxIds.MysteryBox);
 
         private void PlayImpact(StableId obstacleId)
         {

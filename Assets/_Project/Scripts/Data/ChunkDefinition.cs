@@ -57,6 +57,9 @@ namespace Skyrift.Data
 
         public ObstacleSlotData[] obstacleSlots = Array.Empty<ObstacleSlotData>();
 
+        [Tooltip("Collectible patterns spawned on this chunk (TECH_DOC §5.4). Optional.")]
+        public CollectiblePatternRef[] collectiblePatterns = Array.Empty<CollectiblePatternRef>();
+
         public override void Validate(ValidationReport report)
         {
             base.Validate(report);
@@ -77,6 +80,17 @@ namespace Skyrift.Data
                 if (slot == null) { report.Error(t, Id, "slot_null", $"obstacleSlots[{i}] is null."); continue; }
                 if (string.IsNullOrEmpty(slot.obstacleTag)) report.Error(t, Id, "slot_tag", $"obstacleSlots[{i}].obstacleTag is empty.");
                 if (slot.zOffset < 0f || slot.zOffset > lengthMetres) report.Error(t, Id, "slot_z", $"obstacleSlots[{i}].zOffset is outside the chunk.");
+            }
+
+            if (collectiblePatterns == null) return;
+            for (int i = 0; i < collectiblePatterns.Length; i++)
+            {
+                CollectiblePatternRef pattern = collectiblePatterns[i];
+                if (pattern == null) { report.Error(t, Id, "pattern_null", $"collectiblePatterns[{i}] is null."); continue; }
+                if (string.IsNullOrEmpty(pattern.patternId))
+                    report.Error(t, Id, "pattern_id", $"collectiblePatterns[{i}].patternId is empty.");
+                if (pattern.zOffset < 0f || pattern.zOffset > lengthMetres)
+                    report.Error(t, Id, "pattern_z", $"collectiblePatterns[{i}].zOffset is outside the chunk.");
             }
         }
     }

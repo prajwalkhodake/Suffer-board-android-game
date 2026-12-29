@@ -83,12 +83,15 @@ namespace Skyrift.Gameplay
             ChunkRoot root = chunk.Root;
             if (root == null) return;
 
+            // Only obstacles belong to this populator; collectibles (and any other chunk children) are owned
+            // by their own IChunkPopulator in the composite. Releasing everything here would double-release
+            // those children when their populator's Clear runs.
             for (int i = root.ChildCount - 1; i >= 0; i--)
             {
                 PooledEntity child = root.GetChild(i);
-                if (child == null) continue;
+                if (!(child is ObstacleInstance obstacle)) continue;
 
-                if (child is ObstacleInstance obstacle) _moving.Remove(obstacle);
+                _moving.Remove(obstacle);
 
                 // Return the instance to the always-active pool parent before releasing it. A released chunk
                 // is inactive, so an obstacle left parented to it would stay invisible on its next spawn.
@@ -97,9 +100,9 @@ namespace Skyrift.Gameplay
                 // PoolKey travels with the instance, so releasing needs no type switch and no lookup table.
                 if (_pools != null && _pools.TryGetPool(child.PoolKey, out IObjectPool<PooledEntity> pool))
                     pool.Release(child);
-            }
 
-            root.ClearChildren();
+                root.RemoveChild(child);
+            }
         }
 
         /// <summary>
@@ -126,14 +129,14 @@ namespace Skyrift.Gameplay
                 for (int i = root.ChildCount - 1; i >= 0; i--)
                 {
                     PooledEntity child = root.GetChild(i);
-                    if (child == null) continue;
+                    if (!(child is ObstacleInstance obstacle)) continue;
 
                     // A child's local Z is its offset from the chunk's start edge, so this is its absolute
                     // run distance and is unaffected by origin shifts.
                     double distance = chunk.StartDistance + child.CachedTransform.localPosition.z;
                     if (distance < fromDistance || distance > toDistance) continue;
 
-                    if (child is ObstacleInstance obstacle) _moving.Remove(obstacle);
+                    _moving.Remove(obstacle);
 
                     ReturnToPoolParent(child);
                     if (_pools.TryGetPool(child.PoolKey, out IObjectPool<PooledEntity> pool)) pool.Release(child);

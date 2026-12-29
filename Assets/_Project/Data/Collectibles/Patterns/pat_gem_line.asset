@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80969303834484bcf862a86c72cbc107, type: 3}
+  m_Name: pat_gem_line
+  m_EditorClassIdentifier: 
+  id: pat_gem_line
+  displayNameKey: pattern.gem_line.name
+  patternId: line
+  collectibleIds:
+  - gem
+  laneMode: 0
+  minSpacingMetres: 1.8
+  paramsJson: '{"count":4,"zStart":8,"spacing":2.4,"height":0.8}'

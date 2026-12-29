@@ -111,7 +111,7 @@ namespace Skyrift.Editor
                 else
                 {
                     throw new BuildFailedException(
-                        "[Skyrift] No Boot.unity at " + SkyriftPaths.BootScene + ". Run Tools > Skyrift > Build M1 Greybox.");
+                        "[Skyrift] No Boot.unity at " + SkyriftPaths.BootScene + ". Run Tools > Skyrift > Build Greybox.");
                 }
             }
 

@@ -58,6 +58,11 @@ namespace Skyrift.Editor
         public const string DataAudio = Data + "/Audio";
         public const string DataContinue = Data + "/Continue";
         public const string DataTrack = Data + "/Track";
+        public const string DataCollectibles = Data + "/Collectibles";
+        public const string DataCollectiblePatterns = Data + "/Collectibles/Patterns";
+        public const string DataCollectionEvents = Data + "/Collectibles/CollectionEvents";
+        public const string DataPowerUps = Data + "/PowerUps";
+        public const string DataRewardTables = Data + "/RewardTables";
 
         /// <summary>The only scene M1 ships. §3.5's Boot/Main split arrives with the UI layer in M3.</summary>
         public const string BootScene = Scenes + "/Boot.unity";
@@ -77,7 +82,8 @@ namespace Skyrift.Editor
                 PrefabsProps, PrefabsVfx, PrefabsAudio,
                 Scenes, Settings, SettingsUrp, SettingsQuality, SettingsInput, SettingsAddressables,
                 Data, DataWorlds, DataChunks, DataObstacles, DataBehaviours, DataCatalogs,
-                DataBalance, DataScoring, DataInput, DataAudio, DataContinue, DataTrack
+                DataBalance, DataScoring, DataInput, DataAudio, DataContinue, DataTrack,
+                DataCollectibles, DataCollectiblePatterns, DataCollectionEvents, DataPowerUps, DataRewardTables
             };
 
             for (int i = 0; i < folders.Length; i++) EnsureFolder(folders[i]);

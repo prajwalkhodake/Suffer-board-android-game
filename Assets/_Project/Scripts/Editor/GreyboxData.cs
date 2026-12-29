@@ -32,6 +32,11 @@ namespace Skyrift.Editor
         public WorldDefinition world;
         public ChunkDefinition[] chunks;
         public ObstacleDefinition[] obstacles;
+        public CollectibleDefinition[] collectibles;
+        public CollectiblePatternDefinition[] patterns;
+        public PowerUpDefinition[] powerUps;
+        public RewardTableDefinition[] rewardTables;
+        public CollectionEventDefinition[] collectionEvents;
     }
 
     /// <summary>
@@ -83,6 +88,11 @@ namespace Skyrift.Editor
         public static string ChunkPath(string id) => SkyriftPaths.DataChunks + "/" + id + ".asset";
         public static string ObstaclePath(string id) => SkyriftPaths.DataObstacles + "/" + id + ".asset";
         public static string BehaviourPath(string id) => SkyriftPaths.DataBehaviours + "/" + id + ".asset";
+        public static string CollectiblePath(string id) => SkyriftPaths.DataCollectibles + "/" + id + ".asset";
+        public static string PatternPath(string id) => SkyriftPaths.DataCollectiblePatterns + "/" + id + ".asset";
+        public static string CollectionEventPath(string id) => SkyriftPaths.DataCollectionEvents + "/" + id + ".asset";
+        public static string PowerUpPath(string id) => SkyriftPaths.DataPowerUps + "/" + id + ".asset";
+        public static string RewardTablePath(string id) => SkyriftPaths.DataRewardTables + "/" + id + ".asset";
 
         /// <summary>
         /// Late-run difficulty the world adds on top of the distance ramp. Small and deliberate: the ramp is
@@ -127,7 +137,7 @@ namespace Skyrift.Editor
             if (configs == null || configs.balance == null || configs.audio == null)
             {
                 Debug.LogError("[Skyrift] GreyboxData.BuildContent needs the config bundle from BuildConfigs. " +
-                               "Run Tools > Skyrift > Build M1 Greybox, which orders all four phases.");
+                               "Run Tools > Skyrift > Build Greybox, which orders all four phases.");
                 return null;
             }
 
@@ -137,16 +147,26 @@ namespace Skyrift.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
+            RewardTableDefinition[] rewardTables = BuildRewardTables(overwrite);
+            PowerUpDefinition[] powerUps = BuildPowerUps(overwrite);
+            CollectibleDefinition[] collectibles = BuildCollectibles(overwrite);
+            CollectiblePatternDefinition[] patterns = BuildPatterns(overwrite);
+            CollectionEventDefinition[] collectionEvents = BuildCollectionEvents(overwrite);
+
             ObstacleDefinition[] obstacles = BuildObstacles(overwrite);
             ChunkDefinition[] chunks = BuildChunks(configs.balance, overwrite);
             WorldDefinition world = BuildWorld(configs, overwrite);
             ObstacleBehaviourCatalog behaviours = BuildBehaviours(overwrite);
             PoolCatalog pools = BuildPools(configs, overwrite);
-            CatalogManifest manifest = BuildManifest(configs, world, chunks, obstacles, pools, overwrite);
+            CatalogManifest manifest = BuildManifest(configs, world, chunks, obstacles, collectibles, patterns,
+                powerUps, rewardTables, collectionEvents, pools, overwrite);
 
             AssetAuthoring.SaveAll();
             Debug.Log($"[Skyrift] Greybox data authored: 1 world, {chunks.Length} chunk(s), {obstacles.Length} " +
-                      $"obstacle(s), {pools.entries.Count} pool(s), manifest '{manifest.contentVersion}'.");
+                      $"obstacle(s), {collectibles.Length} collectible(s), {patterns.Length} pattern(s), " +
+                      $"{powerUps.Length} power-up(s), {rewardTables.Length} reward table(s), " +
+                      $"{collectionEvents.Length} collection event(s), {pools.entries.Count} pool(s), " +
+                      $"manifest '{manifest.contentVersion}'.");
 
             return new GreyboxContentBundle
             {
@@ -154,8 +174,212 @@ namespace Skyrift.Editor
                 behaviours = behaviours,
                 world = world,
                 chunks = chunks,
-                obstacles = obstacles
+                obstacles = obstacles,
+                collectibles = collectibles,
+                patterns = patterns,
+                powerUps = powerUps,
+                rewardTables = rewardTables,
+                collectionEvents = collectionEvents
             };
+        }
+
+        // ── M2 content: rewards, power-ups, collectibles, patterns, events ──────────────────────────────
+
+        private static RewardTableDefinition[] BuildRewardTables(bool overwrite)
+        {
+            RewardTableSpec[] specs = GreyboxContent.RewardTables();
+            var definitions = new RewardTableDefinition[specs.Length];
+
+            for (int i = 0; i < specs.Length; i++)
+            {
+                RewardTableSpec spec = specs[i];
+                definitions[i] = Author<RewardTableDefinition>(
+                    RewardTablePath(spec.id), overwrite, spec.id, spec.displayNameKey,
+                    def =>
+                    {
+                        def.rolls = spec.rolls;
+                        def.entries = BuildRewardEntries(spec.entries);
+                        def.guaranteedEntryIds = spec.guaranteedEntryIds ?? Array.Empty<string>();
+                        def.pityRules = BuildPityRules(spec.pityRules);
+                    });
+            }
+
+            return definitions;
+        }
+
+        private static RewardEntry[] BuildRewardEntries(RewardEntrySpec[] specs)
+        {
+            if (specs == null) return Array.Empty<RewardEntry>();
+            var rows = new RewardEntry[specs.Length];
+            for (int i = 0; i < specs.Length; i++)
+            {
+                RewardEntrySpec spec = specs[i];
+                rows[i] = new RewardEntry
+                {
+                    entryId = spec.entryId,
+                    weight = spec.weight,
+                    minPlayerLevel = spec.minPlayerLevel,
+                    maxPerSession = spec.maxPerSession,
+                    bundle = new RewardBundle
+                    {
+                        bundleId = spec.bundleId,
+                        currencies = spec.currencies ?? Array.Empty<CurrencyAmount>(),
+                        itemIds = spec.itemIds ?? Array.Empty<string>(),
+                        powerUpIds = spec.powerUpIds ?? Array.Empty<string>()
+                    }
+                };
+            }
+            return rows;
+        }
+
+        private static PityRule[] BuildPityRules(PitySpec[] specs)
+        {
+            if (specs == null) return Array.Empty<PityRule>();
+            var rows = new PityRule[specs.Length];
+            for (int i = 0; i < specs.Length; i++)
+            {
+                rows[i] = new PityRule
+                {
+                    tableId = specs[i].tableId ?? string.Empty,
+                    threshold = specs[i].threshold,
+                    forcedEntryId = specs[i].forcedEntryId
+                };
+            }
+            return rows;
+        }
+
+        private static PowerUpDefinition[] BuildPowerUps(bool overwrite)
+        {
+            PowerUpSpec[] specs = GreyboxContent.PowerUps();
+            var definitions = new PowerUpDefinition[specs.Length];
+
+            for (int i = 0; i < specs.Length; i++)
+            {
+                PowerUpSpec spec = specs[i];
+                definitions[i] = Author<PowerUpDefinition>(
+                    PowerUpPath(spec.id), overwrite, spec.id, spec.displayNameKey,
+                    def =>
+                    {
+                        def.iconAddress = "icon/" + spec.id;
+                        def.hudIconAddress = string.Empty;
+                        def.stackingRule = spec.stackingRule;
+                        def.priority = spec.priority;
+                        def.baseDurationSeconds = spec.baseDurationSeconds;
+                        def.maxCharges = spec.maxCharges;
+                        // Channel-only power-ups need no custom behaviour; an empty address is the M2
+                        // documented "none" value (see PowerUpDefinition and TECH_DOC §5.8 note).
+                        def.effectBehaviourAddress = string.Empty;
+                        def.activationConditionId = string.Empty;
+                        def.pickupCollectibleId = spec.pickupCollectibleId;
+                        def.sfxId = spec.sfxId;
+                        def.vfxKey = spec.vfxKey;
+
+                        PowerUpChannelSpec[] channels = spec.channels ?? Array.Empty<PowerUpChannelSpec>();
+                        def.channels = new PowerUpChannelContribution[channels.Length];
+                        for (int c = 0; c < channels.Length; c++)
+                        {
+                            def.channels[c] = new PowerUpChannelContribution
+                            {
+                                channel = channels[c].channel,
+                                magnitude = channels[c].magnitude,
+                                curve = null
+                            };
+                        }
+
+                        if (def.levelTable == null) def.levelTable = new PowerUpLevelTable();
+                        def.levelTable.levels.Clear();
+                        PowerUpLevelSpec[] levels = spec.levels ?? Array.Empty<PowerUpLevelSpec>();
+                        for (int l = 0; l < levels.Length; l++)
+                        {
+                            def.levelTable.levels.Add(new PowerUpLevelEntry
+                            {
+                                level = l + 1,
+                                durationMultiplier = levels[l].durationMultiplier,
+                                chargeBonus = levels[l].chargeBonus,
+                                upgradeCost = levels[l].upgradeCost
+                            });
+                        }
+                    });
+            }
+
+            return definitions;
+        }
+
+        private static CollectibleDefinition[] BuildCollectibles(bool overwrite)
+        {
+            CollectibleSpec[] specs = GreyboxContent.Collectibles();
+            var definitions = new CollectibleDefinition[specs.Length];
+
+            for (int i = 0; i < specs.Length; i++)
+            {
+                CollectibleSpec spec = specs[i];
+                definitions[i] = Author<CollectibleDefinition>(
+                    CollectiblePath(spec.id), overwrite, spec.id, spec.displayNameKey,
+                    def =>
+                    {
+                        def.kind = spec.kind;
+                        def.poolKey = spec.poolKey;
+                        def.prefabAddress = GreyboxPrefabs.CollectiblePrefabPath(spec.poolKey);
+                        def.baseValue = spec.baseValue;
+                        def.currencyId = spec.currencyId;
+                        def.powerUpId = spec.powerUpId ?? string.Empty;
+                        def.rewardTableId = spec.rewardTableId ?? string.Empty;
+                        def.pickupRadius = spec.pickupRadius;
+                        def.attractable = spec.attractable;
+                        def.sfxId = spec.sfxId;
+                        def.vfxKey = string.Empty;
+                        def.letterSymbol = spec.letterSymbol ?? string.Empty;
+                        def.scoreWeightOverride = 0;
+                    });
+            }
+
+            return definitions;
+        }
+
+        private static CollectiblePatternDefinition[] BuildPatterns(bool overwrite)
+        {
+            PatternSpec[] specs = GreyboxContent.Patterns();
+            var definitions = new CollectiblePatternDefinition[specs.Length];
+
+            for (int i = 0; i < specs.Length; i++)
+            {
+                PatternSpec spec = specs[i];
+                definitions[i] = Author<CollectiblePatternDefinition>(
+                    PatternPath(spec.id), overwrite, spec.id, spec.displayNameKey,
+                    def =>
+                    {
+                        def.patternId = spec.patternId;
+                        def.collectibleIds = spec.collectibleIds ?? Array.Empty<string>();
+                        def.laneMode = spec.laneMode;
+                        def.minSpacingMetres = spec.minSpacingMetres;
+                        def.paramsJson = spec.paramsJson;
+                    });
+            }
+
+            return definitions;
+        }
+
+        private static CollectionEventDefinition[] BuildCollectionEvents(bool overwrite)
+        {
+            CollectionEventSpec[] specs = GreyboxContent.CollectionEvents();
+            var definitions = new CollectionEventDefinition[specs.Length];
+
+            for (int i = 0; i < specs.Length; i++)
+            {
+                CollectionEventSpec spec = specs[i];
+                definitions[i] = Author<CollectionEventDefinition>(
+                    CollectionEventPath(spec.id), overwrite, spec.id, spec.displayNameKey,
+                    def =>
+                    {
+                        def.word = spec.word;
+                        def.letterCollectibleIds = spec.letterCollectibleIds ?? Array.Empty<string>();
+                        def.rewardTableId = spec.rewardTableId;
+                        def.enabled = spec.enabled;
+                        def.selectionWeight = spec.selectionWeight;
+                    });
+            }
+
+            return definitions;
         }
 
         private static ObstacleDefinition[] BuildObstacles(bool overwrite)
@@ -221,10 +445,30 @@ namespace Skyrift.Editor
                         def.exitLaneMask = openMask;
 
                         def.obstacleSlots = Slots(spec.slots);
+                        def.collectiblePatterns = PatternRefs(spec.patterns);
                     });
             }
 
             return definitions;
+        }
+
+        private static CollectiblePatternRef[] PatternRefs(PatternRefSpec[] refs)
+        {
+            if (refs == null || refs.Length == 0) return Array.Empty<CollectiblePatternRef>();
+
+            var rows = new CollectiblePatternRef[refs.Length];
+            for (int i = 0; i < refs.Length; i++)
+            {
+                rows[i] = new CollectiblePatternRef
+                {
+                    patternId = refs[i].patternId,
+                    lane = refs[i].lane,
+                    zOffset = refs[i].zOffset,
+                    required = refs[i].required,
+                    spawnChance = refs[i].chance
+                };
+            }
+            return rows;
         }
 
         private static ObstacleSlotData[] Slots(SlotSpec[] slots)
@@ -358,6 +602,17 @@ namespace Skyrift.Editor
                         GreyboxPrefabs.ObstaclePrefabPath(obstacles[i].poolKey), obstacles[i].prewarm);
                 }
 
+                // Letter definitions share one pool key and one prefab; add each distinct key once.
+                var seenCollectiblePools = new HashSet<string>(StringComparer.Ordinal);
+                CollectibleSpec[] collectibles = GreyboxContent.Collectibles();
+                for (int i = 0; i < collectibles.Length; i++)
+                {
+                    CollectibleSpec spec = collectibles[i];
+                    if (!seenCollectiblePools.Add(spec.poolKey)) continue;
+                    AddEntry(catalog.entries, spec.poolKey,
+                        GreyboxPrefabs.CollectiblePrefabPath(spec.poolKey), spec.prewarm);
+                }
+
                 // The voice pool's prewarm is its hard cap: AudioService treats exhaustion as "steal the
                 // eldest voice", so the two counts must agree or the soft cap silently never applies. Read
                 // from the config rather than typed, which is the only way it stays true after a tune.
@@ -389,17 +644,26 @@ namespace Skyrift.Editor
         // ── Manifest ────────────────────────────────────────────────────────────────────────────────────
 
         private static CatalogManifest BuildManifest(GreyboxConfigBundle configs, WorldDefinition world,
-            ChunkDefinition[] chunks, ObstacleDefinition[] obstacles, PoolCatalog pools, bool overwrite)
+            ChunkDefinition[] chunks, ObstacleDefinition[] obstacles, CollectibleDefinition[] collectibles,
+            CollectiblePatternDefinition[] patterns, PowerUpDefinition[] powerUps,
+            RewardTableDefinition[] rewardTables, CollectionEventDefinition[] collectionEvents, PoolCatalog pools,
+            bool overwrite)
         {
             return Author<CatalogManifest>(ManifestPath, overwrite, "cfg_manifest", "config.manifest.name", manifest =>
             {
-                // 0.1.0 for M1. Bumped when content changes, and reported through Remote Config so live-ops
-                // can gate a feature on the catalog a build actually ships (§9).
-                manifest.contentVersion = "0.1.0";
+                // 0.2.0 for M2 (collectibles, power-ups, reward tables, collection events). Bumped when
+                // content changes, and reported through Remote Config so live-ops can gate a feature on the
+                // catalog a build actually ships (§9).
+                manifest.contentVersion = "0.2.0";
 
                 manifest.worlds = new[] { world };
                 manifest.chunks = chunks;
                 manifest.obstacles = obstacles;
+                manifest.collectibles = collectibles;
+                manifest.collectiblePatterns = patterns;
+                manifest.powerUps = powerUps;
+                manifest.rewardTables = rewardTables;
+                manifest.collectionEvents = collectionEvents;
 
                 manifest.balance = configs.balance;
                 manifest.trackGeneration = configs.trackGeneration;

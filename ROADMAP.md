@@ -11,8 +11,8 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (r
 | Milestone | State | Gate |
 |---|---|---|
 | M0 Architecture contract | `[x]` | `TECH_DOC.md` approved |
-| M1 Core runner | `[~]` | code written + documented; gate **unverified** — no Unity on the authoring machine, so nothing is compiled, run or profiled |
-| M2 Collectibles / power-ups / scoring / crash-continue | `[ ]` | full loop crash → continue → results (M1 already ships the state machine and offer plumbing) |
+| M1 Core runner | `[x]` | verified 2026-12-26 on Unity 2022.3.62f1: clean build, EditMode 140/140, PlayMode 38/38, soak 0 B/frame (see `CHANGELOG.md` §M1 verification) |
+| M2 Collectibles / power-ups / scoring / crash-continue | `[x]` | verified 2026-12-29 on Unity 2022.3.62f1: catalog clean (0 errors, 1 expected warning), EditMode 174/174, PlayMode 51/51, soak 0 B/frame |
 | M3 UI / meta / save | `[ ]` | save survives kill, migration test green |
 | M4 Missions / events / daily / achievements | `[ ]` | mission set completion raises multiplier |
 | M5 Services (ads / IAP / analytics / cloud / Play Games) | `[ ]` | mockable in editor, sandbox-verified on device |
@@ -39,46 +39,58 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (r
 - [x] Gameplay: `ICollisionResolver` + jumpable/rollable/full-blocker (+ moving, ramp, rooftop) behaviours, stumble counter
 - [x] Chaser: proximity model + placeholder rig
 - [x] HUD debug overlay (fps + frame time, GC, lane, speed, distance, stumbles, score, track, pools, input, heap)
-- [~] EditMode: reachability, collision matrix, pool no-alloc, catalogs, input buffer, core contracts —
-      generator **sequence** determinism still open (see exit tasks)
-- [ ] PlayMode: 60 s soak with 0 B/frame allocations — the probe exists, the soak does not
+- [x] EditMode: reachability, collision matrix, pool no-alloc, catalogs, input buffer, core contracts,
+      generator sequence determinism — 140/140 passed in Unity 2022.3.62f1
+- [x] PlayMode: 60 s soak with 0 B/frame allocations — 38/38 passed; soak 3600 steps, 925 m, 30 chunks
+      generated, 22 recycled, 8 live, 0 fallbacks, GC/frame calibrated 0 B (worst 0), soak 0 B (worst 0)
 
 **M1 exit:** one hand-authored world with ≥ 8 chunks runs endlessly on device at 60 FPS with no GC spikes.
-The authored set is 8 chunks + 6 obstacles, so the content half of the sentence is written; **the exit is not
-met**, because no build has been made and no frame has been profiled.
+The authored set is 8 chunks + 6 obstacles; the editor-loop half is verified (clean compile, 140 EditMode +
+38 PlayMode tests, 0 B/frame soak). The remaining unverified half is a device build/profile, owned by
+[M7 release](#m7--release).
 
-### M1 exit tasks (the only work between this and `[x]`)
+### M1 exit tasks
 
-- [ ] Open in Unity 2022.3.62f1, run `Build M1 Greybox` + `Validate Catalog`, and clear every compile error and
-      warning. This is the first real verification of ~20 k lines written without a compiler.
-- [ ] Run all four PlayMode fixtures; triage failures (the greybox suite is the one most likely to disagree with
-      a real first frame).
-- [x] Generator-sequence determinism test written: same seed ⇒ same chunk ids, draw order and start distances,
-      asserted through the shipped wiring rather than only at the RNG and rule layers. Unrun, like everything else.
-- [x] 60 s soak PlayMode test written: invulnerable rig so a fixed-length soak cannot be truncated by a crash,
-      per-frame `ProfilerRecorder` sampling calibrated against the harness's own floor, plus survival,
-      recycling-bound, zero-fallback and zero-overflow assertions.
-- [ ] Run the soak once and record the measured `GC Allocated In Frame` floor/average/worst and chunk throughput
-      in `CHANGELOG.md` — the test logs them, so this is a copy-paste job after step 1, not more code.
+- [x] Open in Unity 2022.3.62f1, run `Build Greybox` + `Validate Catalog`, and clear every compile error and
+      warning (0 errors; the one expected warning is `obs_full_blocker`, which is a deliberate full blocker).
+- [x] Run all PlayMode fixtures; triage failures (38/38 passed after the greybox fixes recorded in `CHANGELOG.md`).
+- [x] Generator-sequence determinism test written and passing: same seed ⇒ same chunk ids, draw order and start
+      distances, asserted through the shipped wiring rather than only at the RNG and rule layers.
+- [x] 60 s soak PlayMode test written and passing: invulnerable rig, per-frame `ProfilerRecorder` sampling
+      calibrated against the harness's own floor, plus survival, recycling-bound, zero-fallback and
+      zero-overflow assertions.
+- [x] Run the soak once and record the measured numbers in `CHANGELOG.md` (see `[0.1.0]` → M1 verification).
 - [ ] One device run (API 26-ish ARM64 mid-range) with the dev overlay visible; check the shift is invisible and
-      the chaser tracks through it.
+      the chaser tracks through it. **Device build belongs to M7** (no Android module/SDK in the authoring
+      environment); the editor-side profile is recorded.
 
 ---
 
 ## M2 — Collectibles, power-ups, scoring, crash/continue
 
-- [ ] `CollectibleDefinition` + patterns (line/arc/over-obstacle/zigzag) + pooling + magnet channel
-      (M1 ships the `CollectibleKind` data type and the pooled spawn path already exercised by obstacles)
-- [ ] Letter/word event framework
-- [ ] `PowerUpService` (stacking rules from data) + jetpack, magnet, 2x, super sneakers, shield/hoverboard
-      (M1 ships the shield *consumption* side in the resolver and the motor's `SetInvulnerable`)
-- [ ] `ScoreCalculator` combo model against collectibles (distance + multiplier scoring exists and is tested)
-- [ ] `RunController`: crash freeze, `IContinueOfferPolicy`, escalating key cost, ad/keys continue — the freeze,
-      offer, countdown, grant, decline and summary plumbing exists from M1 with `NoContinueOfferPolicy` shipped;
-      M2 replaces it with the real keys/ad policy and the wallet spend
-- [ ] Results summary pipeline
-- [ ] EditMode: stacking matrix, scoring math; PlayMode: power-up lifetime, continue flow against the real policy
-- [ ] Wallet-backed key cost in the continue offer + the M1 debug policy's removal from non-dev builds
+- [x] `CollectibleDefinition` + patterns (`line`/`arc`/`over_obstacle`/`zigzag`/`cluster`) + pooling + magnet
+      channel — 13 collectible definitions, 12 patterns, 10 pickup prefabs, pooled through `PoolCatalog`;
+      swept analytic pickup test, magnet attraction, cluster/zigzag/arc/over-obstacle shapes validated
+- [x] Letter/word event framework — `CollectionEventDefinition` (§5.9.1), `CollectionEventTracker`,
+      `event_word_rift` ("RIFT", 150 coins), sequential matching, weighted event selection
+- [x] `PowerUpService` (six stacking rules from data) + jetpack, magnet, 2x, super sneakers, shield/hoverboard —
+      channel contributions for Speed/JumpHeight/PickupRadius/ScoreMultiplier/CrashAbsorb/Invulnerability,
+      level tables with upgrade costs, `PowerUpEffectBehaviour` extension point
+- [x] `ScoreCalculator` combo model against collectibles; `OnCollected`, multiplier factor, `BreakCombo`
+- [x] Economy foundations: `Wallet` + ledger + change event, `RewardGranter`, `RewardTableResolver` with
+      weighted entries, guaranteed entries, min player level, per-session caps and pity rules
+- [x] `RunController`: crash freeze, `IContinueOfferPolicy`, escalating key cost, keys/ad continue through
+      `EconomyContinueOfferPolicy` in Bootstrap (`IContinueAdProvider` seam); debug-free policy only in
+      editor/DEV
+- [x] M2 content authored through the greybox pipeline (collectibles, patterns, power-ups, reward tables,
+      collection event, pickup prefabs, materials, SFX) and validated (`CatalogValidator`, 0 errors, 1 expected warning)
+- [x] EditMode: economy + stacking matrix + collectible patterns/tracker/cross-references (174/174 passed)
+- [x] PlayMode: power-up lifetime, pickup/magnet/word/mystery-box/continue flow against the real policy —
+      51/51 passed; soak 3600 steps, 981 m, 0 B/frame (worst 0)
+- [x] Wallet-backed key cost in the continue offer + the debug policy stays behind the dev-only switch
+
+**M2 exit:** met — full loop crash → continue → results on the shipped wiring with pickups, power-ups, word
+event and wallet-backed continue. Evidence is recorded under `[0.2.0]` in `CHANGELOG.md`.
 
 ---
 

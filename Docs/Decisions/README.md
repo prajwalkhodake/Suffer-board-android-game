@@ -42,3 +42,4 @@ Template:
 | [0013](ADR-0013-contract-unit-files.md) | Contract-unit files instead of strict one-type-per-file | Accepted | §13.2 |
 | [0014](ADR-0014-pool-keys-and-origin-rebasing.md) | String pool keys, discrete origin roots, run distance as a scalar | Accepted (refines 0007) | §4.4, §4.5, §4.6, §15 |
 | [0015](ADR-0015-support-surface-seam.md) | Support surfaces: the sensor declares, the motor interprets | Accepted (refines 0006) | §4.4, §4.7 |
+| [0016](ADR-0016-collectibles-powerups-continue-reconciliation.md) | M2 contract reconciliation: collectibles, power-ups, scoring, continue, rewards | Accepted (refines 0008) | §4.9–§4.13, §5.6–§5.9.1 |

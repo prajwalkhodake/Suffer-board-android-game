@@ -38,7 +38,7 @@ namespace Skyrift.Tests.PlayMode
     /// exactly as they did when this all lived in one file.
     ///
     /// Requires the generated content, so the whole fixture is inconclusive rather than failing until
-    /// Tools &gt; Skyrift &gt; Build M1 Greybox has been run.
+    /// Tools &gt; Skyrift &gt; Build Greybox has been run.
     /// </summary>
     public abstract class GreyboxSceneFixture
     {
@@ -107,7 +107,7 @@ namespace Skyrift.Tests.PlayMode
             {
                 // Not a failure: nothing on disk can be booted until the setup tool has run. Inconclusive is
                 // the honest report, and the message says exactly what to do about it.
-                Assert.Ignore("Boot.unity does not exist yet. Run Tools > Skyrift > Build M1 Greybox, then re-run.");
+                Assert.Ignore("Boot.unity does not exist yet. Run Tools > Skyrift > Build Greybox, then re-run.");
             }
 
             // A greybox prints placeholder-asset complaints as errors by design (missing art, 2D-only SFX),

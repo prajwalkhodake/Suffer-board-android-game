@@ -26,3 +26,29 @@ MonoBehaviour:
   cooldownChunks: 0
   safeFallback: 1
   obstacleSlots: []
+  collectiblePatterns:
+  - patternId: pat_line_coins
+    lane: 1
+    zOffset: 0
+    required: 1
+    spawnChance: 1
+  - patternId: pat_zigzag_coins
+    lane: 1
+    zOffset: 20
+    required: 0
+    spawnChance: 0.4
+  - patternId: pat_letter_run
+    lane: 1
+    zOffset: 20
+    required: 0
+    spawnChance: 0.25
+  - patternId: pat_powerup_pickup
+    lane: 1
+    zOffset: 12
+    required: 0
+    spawnChance: 0.15
+  - patternId: pat_mystery_box
+    lane: 1
+    zOffset: 8
+    required: 0
+    spawnChance: 0.08

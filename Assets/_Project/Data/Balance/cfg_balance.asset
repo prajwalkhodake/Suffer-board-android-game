@@ -77,6 +77,8 @@ MonoBehaviour:
   clearanceForgiveness: 0.18
   mountForgiveness: 0.6
   grazeLateralThreshold: 0.55
+  magnetRangeScale: 1.75
+  pickupAttractSpeed: 18
   stumbleSlowFactor: 0.55
   stumbleRecoveryTime: 1.1
   maxStumblesBeforeCrash: 2

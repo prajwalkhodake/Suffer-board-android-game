@@ -59,6 +59,25 @@ namespace Skyrift.Editor
         }
     }
 
+    /// <summary>One collectible placement pattern referenced by a chunk (TECH_DOC §5.4 <c>collectiblePatterns</c>).</summary>
+    internal struct PatternRefSpec
+    {
+        public string patternId;
+        public int lane;
+        public float zOffset;
+        public bool required;
+        public float chance;
+
+        public PatternRefSpec(string patternId, int lane, float zOffset, bool required = true, float chance = 1f)
+        {
+            this.patternId = patternId;
+            this.lane = lane;
+            this.zOffset = zOffset;
+            this.required = required;
+            this.chance = chance;
+        }
+    }
+
     /// <summary>One hand-authored track segment (TECH_DOC §5.4, ADR-0005).</summary>
     internal sealed class ChunkSpec
     {
@@ -72,9 +91,131 @@ namespace Skyrift.Editor
         public bool safeFallback;
         public int prewarm = 5;
         public SlotSpec[] slots;
+        public PatternRefSpec[] patterns;
 
         /// <summary>Side rails and lane stripes. The fallback chunk keeps them so an empty run still reads.</summary>
         public bool dressed = true;
+    }
+
+    /// <summary>One authored collectible archetype (TECH_DOC §5.6). Drives both its definition and its placeholder prefab.</summary>
+    internal sealed class CollectibleSpec
+    {
+        public string id;
+        public string poolKey;
+        public string displayNameKey;
+        public CollectibleKind kind = CollectibleKind.Coin;
+        public int baseValue = 1;
+        public string currencyId = CurrencyIds.Coins;
+        public string powerUpId;
+        public string rewardTableId;
+        public string letterSymbol;
+        public float pickupRadius = 0.9f;
+        public bool attractable = true;
+        public string sfxId;
+        public int prewarm = 8;
+
+        // Prefab placeholder visuals. One prefab per poolKey: definitions that share a pool share these.
+        public PrimitiveType shape = PrimitiveType.Sphere;
+        public Vector3 visualScale = new Vector3(0.42f, 0.42f, 0.42f);
+        public Vector3 visualEuler;
+        public Color color = Color.white;
+    }
+
+    internal struct PowerUpChannelSpec
+    {
+        public PowerUpChannel channel;
+        public float magnitude;
+
+        public PowerUpChannelSpec(PowerUpChannel channel, float magnitude)
+        {
+            this.channel = channel;
+            this.magnitude = magnitude;
+        }
+    }
+
+    /// <summary>One row of a power-up's upgrade table (TECH_DOC §5.8).</summary>
+    internal sealed class PowerUpLevelSpec
+    {
+        public float durationMultiplier = 1f;
+        public int chargeBonus;
+        public int upgradeCost;
+
+        public PowerUpLevelSpec(float durationMultiplier, int chargeBonus, int upgradeCost)
+        {
+            this.durationMultiplier = durationMultiplier;
+            this.chargeBonus = chargeBonus;
+            this.upgradeCost = upgradeCost;
+        }
+    }
+
+    /// <summary>One authored power-up archetype (TECH_DOC §5.8).</summary>
+    internal sealed class PowerUpSpec
+    {
+        public string id;
+        public string displayNameKey;
+        public StackingRule stackingRule = StackingRule.RefreshDuration;
+        public int priority;
+        public float baseDurationSeconds = 10f;
+        public int maxCharges = 1;
+        public PowerUpChannelSpec[] channels;
+        public PowerUpLevelSpec[] levels;
+        public string pickupCollectibleId;
+        public string sfxId;
+        public string vfxKey;
+    }
+
+    /// <summary>One authored collectible pattern (TECH_DOC §5.7).</summary>
+    internal sealed class PatternSpec
+    {
+        public string id;
+        public string displayNameKey;
+        public string patternId;
+        public string[] collectibleIds;
+        public CollectibleLaneMode laneMode = CollectibleLaneMode.SingleLane;
+        public float minSpacingMetres = 1.8f;
+        public string paramsJson;
+    }
+
+    internal sealed class RewardEntrySpec
+    {
+        public string entryId;
+        public float weight = 1f;
+        public string bundleId;
+        public CurrencyAmount[] currencies;
+        public string[] itemIds;
+        public string[] powerUpIds;
+        public int minPlayerLevel;
+        public int maxPerSession;
+    }
+
+    internal sealed class PitySpec
+    {
+        public string tableId;
+        public int threshold = 10;
+        public string forcedEntryId;
+    }
+
+    /// <summary>One authored reward table (TECH_DOC §5.9).</summary>
+    internal sealed class RewardTableSpec
+    {
+        public string id;
+        public string displayNameKey;
+        public RewardEntrySpec[] entries;
+        public Vector2Int rolls = new Vector2Int(1, 1);
+        public string[] guaranteedEntryIds;
+        public PitySpec[] pityRules;
+    }
+
+    /// <summary>One authored letter/word collection event (TECH_DOC §4.9).</summary>
+    internal sealed class CollectionEventSpec
+    {
+        public string id;
+        public string displayNameKey;
+        public string word;
+        public string[] letterCollectibleIds;
+        public string rewardTableId;
+        public bool enabled = true;
+        public float selectionWeight = 1f;
     }
 
     /// <summary>
@@ -312,7 +453,15 @@ namespace Skyrift.Editor
                     safeFallback = true,
                     // The fallback may repeat freely, so it needs the whole live window to itself.
                     prewarm = 10,
-                    slots = new SlotSpec[0]
+                    slots = new SlotSpec[0],
+                    patterns = new[]
+                    {
+                        new PatternRefSpec("pat_line_coins", 1, 0f),
+                        new PatternRefSpec("pat_zigzag_coins", 1, 20f, false, 0.4f),
+                        new PatternRefSpec("pat_letter_run", 1, 20f, false, 0.25f),
+                        new PatternRefSpec("pat_powerup_pickup", 1, 12f, false, 0.15f),
+                        new PatternRefSpec("pat_mystery_box", 1, 8f, false, 0.08f)
+                    }
                 },
                 new ChunkSpec
                 {
@@ -329,6 +478,13 @@ namespace Skyrift.Editor
                     {
                         new SlotSpec(1, 14f, "low"),
                         new SlotSpec(0, 28f, "low")
+                    },
+                    patterns = new[]
+                    {
+                        new PatternRefSpec("pat_over_obstacle", 1, 6.4f),
+                        new PatternRefSpec("pat_line_short", 2, 20f),
+                        new PatternRefSpec("pat_letter_run", 1, 22f, false, 0.3f),
+                        new PatternRefSpec("pat_gem_line", 0, 16f, false, 0.25f)
                     }
                 },
                 new ChunkSpec
@@ -348,6 +504,13 @@ namespace Skyrift.Editor
                         new SlotSpec(0, 12f, "high"),
                         new SlotSpec(2, 12f, "high"),
                         new SlotSpec(1, 28f, "high")
+                    },
+                    patterns = new[]
+                    {
+                        new PatternRefSpec("pat_line_coins", 1, 2f),
+                        new PatternRefSpec("pat_line_short", 1, 28f),
+                        new PatternRefSpec("pat_key_line", 0, 20f, false, 0.3f),
+                        new PatternRefSpec("pat_letter_run", 1, 20f, false, 0.3f)
                     }
                 },
                 new ChunkSpec
@@ -366,6 +529,13 @@ namespace Skyrift.Editor
                         new SlotSpec(0, 10f, "blocker"),
                         new SlotSpec(1, 10f, "blocker"),
                         new SlotSpec(2, 26f, "blocker")
+                    },
+                    patterns = new[]
+                    {
+                        new PatternRefSpec("pat_arc_coins", 2, 0f),
+                        new PatternRefSpec("pat_line_short", 0, 28f),
+                        new PatternRefSpec("pat_gem_line", 1, 4f, false, 0.2f),
+                        new PatternRefSpec("pat_letter_run", 1, 22f, false, 0.3f)
                     }
                 },
                 new ChunkSpec
@@ -385,6 +555,16 @@ namespace Skyrift.Editor
                         new SlotSpec(0, 24f, "high"),
                         new SlotSpec(2, 24f, "blocker"),
                         new SlotSpec(1, 38f, "low", false, 0.7f)
+                    },
+                    patterns = new[]
+                    {
+                        new PatternRefSpec("pat_over_obstacle", 1, 2.4f),
+                        new PatternRefSpec("pat_arc_coins", 1, 22f),
+                        new PatternRefSpec("pat_line_short", 0, 30f),
+                        new PatternRefSpec("pat_letter_run", 1, 28f, false, 0.3f),
+                        new PatternRefSpec("pat_powerup_pickup", 1, 28f, false, 0.3f),
+                        new PatternRefSpec("pat_mystery_box", 1, 28f, false, 0.12f),
+                        new PatternRefSpec("pat_key_line", 0, 12f, false, 0.3f)
                     }
                 },
                 new ChunkSpec
@@ -408,6 +588,16 @@ namespace Skyrift.Editor
                         new SlotSpec(0, 30f, "train"),
                         new SlotSpec(1, 30f, "train", false, 0.6f),
                         new SlotSpec(2, 48f, "low")
+                    },
+                    patterns = new[]
+                    {
+                        new PatternRefSpec("pat_line_coins", 2, 0f),
+                        new PatternRefSpec("pat_arc_coins", 2, 20f),
+                        new PatternRefSpec("pat_cluster_coins", 2, 40f, false, 0.25f),
+                        new PatternRefSpec("pat_gem_line", 2, 34f, false, 0.25f),
+                        new PatternRefSpec("pat_letter_run", 1, 34f, false, 0.3f),
+                        new PatternRefSpec("pat_powerup_pickup", 1, 38f, false, 0.35f),
+                        new PatternRefSpec("pat_mystery_box", 1, 36f, false, 0.15f)
                     }
                 },
                 new ChunkSpec
@@ -442,6 +632,15 @@ namespace Skyrift.Editor
                         new SlotSpec(1, 10f, "ramp"),
                         new SlotSpec(1, 27f, "rooftop"),
                         new SlotSpec(1, 54f, "low", false, 0.7f)
+                    },
+                    patterns = new[]
+                    {
+                        new PatternRefSpec("pat_roof_coins", 1, 18f),
+                        new PatternRefSpec("pat_gem_line", 0, 2f),
+                        new PatternRefSpec("pat_letter_run", 1, 36f, false, 0.3f),
+                        new PatternRefSpec("pat_mystery_box", 1, 34f, false, 0.2f),
+                        new PatternRefSpec("pat_key_line", 0, 38f, false, 0.3f),
+                        new PatternRefSpec("pat_powerup_pickup", 1, 38f, false, 0.35f)
                     }
                 },
                 new ChunkSpec
@@ -462,7 +661,377 @@ namespace Skyrift.Editor
                         new SlotSpec(2, 12f, "blocker"),
                         new SlotSpec(1, 26f, "high"),
                         new SlotSpec(0, 40f, "low")
+                    },
+                    patterns = new[]
+                    {
+                        new PatternRefSpec("pat_line_coins", 1, 0f),
+                        new PatternRefSpec("pat_line_short", 1, 28f),
+                        new PatternRefSpec("pat_arc_coins", 2, 26f),
+                        new PatternRefSpec("pat_letter_run", 1, 28f, false, 0.3f),
+                        new PatternRefSpec("pat_powerup_pickup", 1, 22f, false, 0.35f),
+                        new PatternRefSpec("pat_mystery_box", 1, 28f, false, 0.15f),
+                        new PatternRefSpec("pat_gem_line", 2, 32f, false, 0.25f)
                     }
+                }
+            };
+        }
+
+        // ── M2 collectibles and power-ups ───────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// All pickup archetypes: currency, the four RIFT letters, the five power-up capsules and the
+        /// mystery box. Shared pool keys are intentional — the four letter definitions reuse one prefab and
+        /// one pool, because the spawner substitutes whichever letter the active word event expects.
+        /// </summary>
+        public static CollectibleSpec[] Collectibles()
+        {
+            return new[]
+            {
+                new CollectibleSpec
+                {
+                    id = "coin", poolKey = "gb_pickup_coin", displayNameKey = "collectible.coin.name",
+                    kind = CollectibleKind.Coin, baseValue = 1, currencyId = CurrencyIds.Coins,
+                    pickupRadius = 0.9f, sfxId = SfxIds.Coin, prewarm = 160,
+                    shape = PrimitiveType.Cylinder, visualScale = new Vector3(0.38f, 0.06f, 0.38f),
+                    visualEuler = new Vector3(90f, 0f, 0f), color = new Color(1.00f, 0.78f, 0.18f)
+                },
+                new CollectibleSpec
+                {
+                    id = "key", poolKey = "gb_pickup_key", displayNameKey = "collectible.key.name",
+                    kind = CollectibleKind.Key, baseValue = 1, currencyId = CurrencyIds.Keys,
+                    pickupRadius = 1.0f, sfxId = SfxIds.Key, prewarm = 12,
+                    shape = PrimitiveType.Cube, visualScale = new Vector3(0.28f, 0.52f, 0.20f),
+                    visualEuler = new Vector3(0f, 0f, 20f), color = new Color(0.95f, 0.86f, 0.36f)
+                },
+                new CollectibleSpec
+                {
+                    id = "gem", poolKey = "gb_pickup_gem", displayNameKey = "collectible.gem.name",
+                    kind = CollectibleKind.Gem, baseValue = 1, currencyId = CurrencyIds.Gems,
+                    pickupRadius = 1.0f, sfxId = SfxIds.Gem, prewarm = 40,
+                    shape = PrimitiveType.Cube, visualScale = new Vector3(0.36f, 0.36f, 0.36f),
+                    visualEuler = new Vector3(45f, 45f, 0f), color = new Color(0.25f, 0.85f, 0.95f)
+                },
+                new CollectibleSpec
+                {
+                    id = "letter_r", poolKey = "gb_pickup_letter", displayNameKey = "collectible.letter_r.name",
+                    kind = CollectibleKind.Letter, letterSymbol = "R", baseValue = 1, pickupRadius = 0.95f,
+                    sfxId = SfxIds.Letter, prewarm = 40, shape = PrimitiveType.Cube,
+                    visualScale = new Vector3(0.50f, 0.50f, 0.18f), color = new Color(0.80f, 0.35f, 0.95f)
+                },
+                new CollectibleSpec
+                {
+                    id = "letter_i", poolKey = "gb_pickup_letter", displayNameKey = "collectible.letter_i.name",
+                    kind = CollectibleKind.Letter, letterSymbol = "I", baseValue = 1, pickupRadius = 0.95f,
+                    sfxId = SfxIds.Letter, prewarm = 40, shape = PrimitiveType.Cube,
+                    visualScale = new Vector3(0.50f, 0.50f, 0.18f), color = new Color(0.80f, 0.35f, 0.95f)
+                },
+                new CollectibleSpec
+                {
+                    id = "letter_f", poolKey = "gb_pickup_letter", displayNameKey = "collectible.letter_f.name",
+                    kind = CollectibleKind.Letter, letterSymbol = "F", baseValue = 1, pickupRadius = 0.95f,
+                    sfxId = SfxIds.Letter, prewarm = 40, shape = PrimitiveType.Cube,
+                    visualScale = new Vector3(0.50f, 0.50f, 0.18f), color = new Color(0.80f, 0.35f, 0.95f)
+                },
+                new CollectibleSpec
+                {
+                    id = "letter_t", poolKey = "gb_pickup_letter", displayNameKey = "collectible.letter_t.name",
+                    kind = CollectibleKind.Letter, letterSymbol = "T", baseValue = 1, pickupRadius = 0.95f,
+                    sfxId = SfxIds.Letter, prewarm = 40, shape = PrimitiveType.Cube,
+                    visualScale = new Vector3(0.50f, 0.50f, 0.18f), color = new Color(0.80f, 0.35f, 0.95f)
+                },
+                new CollectibleSpec
+                {
+                    id = "powerup_jetpack", poolKey = "gb_pickup_jetpack",
+                    displayNameKey = "collectible.powerup_jetpack.name", kind = CollectibleKind.PowerUpPickup,
+                    powerUpId = "powerup_jetpack", baseValue = 0, pickupRadius = 1.0f,
+                    sfxId = SfxIds.PowerUp, prewarm = 12, shape = PrimitiveType.Sphere,
+                    visualScale = new Vector3(0.48f, 0.56f, 0.48f), color = new Color(1.0f, 0.45f, 0.20f)
+                },
+                new CollectibleSpec
+                {
+                    id = "powerup_magnet", poolKey = "gb_pickup_magnet",
+                    displayNameKey = "collectible.powerup_magnet.name", kind = CollectibleKind.PowerUpPickup,
+                    powerUpId = "powerup_magnet", baseValue = 0, pickupRadius = 1.0f,
+                    sfxId = SfxIds.PowerUp, prewarm = 12, shape = PrimitiveType.Sphere,
+                    visualScale = new Vector3(0.48f, 0.48f, 0.48f), color = new Color(0.25f, 0.55f, 1.0f)
+                },
+                new CollectibleSpec
+                {
+                    id = "powerup_2x", poolKey = "gb_pickup_2x",
+                    displayNameKey = "collectible.powerup_2x.name", kind = CollectibleKind.PowerUpPickup,
+                    powerUpId = "powerup_2x", baseValue = 0, pickupRadius = 1.0f,
+                    sfxId = SfxIds.PowerUp, prewarm = 12, shape = PrimitiveType.Cube,
+                    visualScale = new Vector3(0.46f, 0.46f, 0.46f), color = new Color(0.30f, 0.95f, 0.55f)
+                },
+                new CollectibleSpec
+                {
+                    id = "powerup_sneakers", poolKey = "gb_pickup_sneakers",
+                    displayNameKey = "collectible.powerup_sneakers.name", kind = CollectibleKind.PowerUpPickup,
+                    powerUpId = "powerup_sneakers", baseValue = 0, pickupRadius = 1.0f,
+                    sfxId = SfxIds.PowerUp, prewarm = 12, shape = PrimitiveType.Cube,
+                    visualScale = new Vector3(0.52f, 0.32f, 0.52f), color = new Color(0.95f, 0.95f, 0.40f)
+                },
+                new CollectibleSpec
+                {
+                    id = "powerup_shield", poolKey = "gb_pickup_shield",
+                    displayNameKey = "collectible.powerup_shield.name", kind = CollectibleKind.PowerUpPickup,
+                    powerUpId = "powerup_shield", baseValue = 0, pickupRadius = 1.0f,
+                    sfxId = SfxIds.PowerUp, prewarm = 12, shape = PrimitiveType.Sphere,
+                    visualScale = new Vector3(0.52f, 0.52f, 0.52f), color = new Color(0.25f, 0.95f, 0.90f)
+                },
+                new CollectibleSpec
+                {
+                    id = "mystery_box", poolKey = "gb_pickup_mystery_box",
+                    displayNameKey = "collectible.mystery_box.name", kind = CollectibleKind.MysteryBox,
+                    rewardTableId = "rt_mystery_box", baseValue = 0, pickupRadius = 1.1f,
+                    sfxId = SfxIds.MysteryBox, prewarm = 12, shape = PrimitiveType.Cube,
+                    visualScale = new Vector3(0.55f, 0.55f, 0.55f), visualEuler = new Vector3(0f, 45f, 0f),
+                    color = new Color(1.0f, 0.35f, 0.65f)
+                }
+            };
+        }
+
+        /// <summary>The five upgradeable power-ups (TECH_DOC §4.10, §5.8).</summary>
+        public static PowerUpSpec[] PowerUps()
+        {
+            return new[]
+            {
+                new PowerUpSpec
+                {
+                    id = "powerup_jetpack", displayNameKey = "powerup.jetpack.name",
+                    stackingRule = StackingRule.RefreshDuration, priority = 20, baseDurationSeconds = 8f,
+                    maxCharges = 1,
+                    channels = new[]
+                    {
+                        new PowerUpChannelSpec(PowerUpChannel.Speed, 0.35f),
+                        new PowerUpChannelSpec(PowerUpChannel.Invulnerability, 1f)
+                    },
+                    levels = new[]
+                    {
+                        new PowerUpLevelSpec(1.0f, 0, 0),
+                        new PowerUpLevelSpec(1.15f, 0, 300),
+                        new PowerUpLevelSpec(1.3f, 0, 700)
+                    },
+                    pickupCollectibleId = "powerup_jetpack", sfxId = SfxIds.PowerUp, vfxKey = "vfx_powerup_jetpack"
+                },
+                new PowerUpSpec
+                {
+                    id = "powerup_magnet", displayNameKey = "powerup.magnet.name",
+                    stackingRule = StackingRule.RefreshDuration, priority = 10, baseDurationSeconds = 9f,
+                    maxCharges = 1,
+                    channels = new[] { new PowerUpChannelSpec(PowerUpChannel.PickupRadius, 3.5f) },
+                    levels = new[]
+                    {
+                        new PowerUpLevelSpec(1.0f, 0, 0),
+                        new PowerUpLevelSpec(1.15f, 0, 250),
+                        new PowerUpLevelSpec(1.3f, 0, 600)
+                    },
+                    pickupCollectibleId = "powerup_magnet", sfxId = SfxIds.PowerUp, vfxKey = "vfx_powerup_magnet"
+                },
+                new PowerUpSpec
+                {
+                    id = "powerup_2x", displayNameKey = "powerup.2x.name",
+                    stackingRule = StackingRule.ExtendDuration, priority = 10, baseDurationSeconds = 10f,
+                    maxCharges = 1,
+                    channels = new[] { new PowerUpChannelSpec(PowerUpChannel.ScoreMultiplier, 2f) },
+                    levels = new[]
+                    {
+                        new PowerUpLevelSpec(1.0f, 0, 0),
+                        new PowerUpLevelSpec(1.15f, 0, 300),
+                        new PowerUpLevelSpec(1.3f, 0, 750)
+                    },
+                    pickupCollectibleId = "powerup_2x", sfxId = SfxIds.PowerUp, vfxKey = "vfx_powerup_2x"
+                },
+                new PowerUpSpec
+                {
+                    id = "powerup_sneakers", displayNameKey = "powerup.sneakers.name",
+                    stackingRule = StackingRule.ReplaceWithLonger, priority = 10, baseDurationSeconds = 10f,
+                    maxCharges = 1,
+                    channels = new[] { new PowerUpChannelSpec(PowerUpChannel.JumpHeight, 0.6f) },
+                    levels = new[]
+                    {
+                        new PowerUpLevelSpec(1.0f, 0, 0),
+                        new PowerUpLevelSpec(1.15f, 0, 300),
+                        new PowerUpLevelSpec(1.3f, 0, 800)
+                    },
+                    pickupCollectibleId = "powerup_sneakers", sfxId = SfxIds.PowerUp, vfxKey = "vfx_powerup_sneakers"
+                },
+                new PowerUpSpec
+                {
+                    id = "powerup_shield", displayNameKey = "powerup.shield.name",
+                    stackingRule = StackingRule.AddCharges, priority = 30, baseDurationSeconds = 20f,
+                    maxCharges = 2,
+                    channels = new[] { new PowerUpChannelSpec(PowerUpChannel.CrashAbsorb, 1f) },
+                    levels = new[]
+                    {
+                        new PowerUpLevelSpec(1.0f, 0, 0),
+                        new PowerUpLevelSpec(1.0f, 1, 400)
+                    },
+                    pickupCollectibleId = "powerup_shield", sfxId = SfxIds.PowerUp, vfxKey = "vfx_powerup_shield"
+                }
+            };
+        }
+
+        /// <summary>The reusable pickup layouts referenced by the chunk table, plus one of each pattern shape.</summary>
+        public static PatternSpec[] Patterns()
+        {
+            return new[]
+            {
+                new PatternSpec
+                {
+                    id = "pat_line_coins", displayNameKey = "pattern.line_coins.name", patternId = "line",
+                    collectibleIds = new[] { "coin" }, laneMode = CollectibleLaneMode.SingleLane,
+                    minSpacingMetres = 1.8f,
+                    paramsJson = "{\"count\":6,\"zStart\":8,\"spacing\":2.4,\"height\":0}"
+                },
+                new PatternSpec
+                {
+                    id = "pat_line_short", displayNameKey = "pattern.line_short.name", patternId = "line",
+                    collectibleIds = new[] { "coin" }, laneMode = CollectibleLaneMode.SingleLane,
+                    minSpacingMetres = 1.8f,
+                    paramsJson = "{\"count\":4,\"zStart\":4,\"spacing\":2.0,\"height\":0}"
+                },
+                new PatternSpec
+                {
+                    id = "pat_arc_coins", displayNameKey = "pattern.arc_coins.name", patternId = "arc",
+                    collectibleIds = new[] { "coin" }, laneMode = CollectibleLaneMode.SingleLane,
+                    minSpacingMetres = 1.8f,
+                    paramsJson = "{\"count\":6,\"zStart\":8,\"spacing\":2.2,\"height\":2.2}"
+                },
+                new PatternSpec
+                {
+                    id = "pat_over_obstacle", displayNameKey = "pattern.over_obstacle.name",
+                    patternId = "over_obstacle", collectibleIds = new[] { "coin" },
+                    laneMode = CollectibleLaneMode.SingleLane, minSpacingMetres = 1.8f,
+                    paramsJson = "{\"count\":5,\"zStart\":4,\"spacing\":1.8,\"height\":2.4}"
+                },
+                new PatternSpec
+                {
+                    id = "pat_zigzag_coins", displayNameKey = "pattern.zigzag_coins.name", patternId = "zigzag",
+                    collectibleIds = new[] { "coin" }, laneMode = CollectibleLaneMode.SingleLane,
+                    minSpacingMetres = 1.8f,
+                    paramsJson = "{\"count\":5,\"zStart\":4,\"spacing\":2.0,\"height\":0,\"laneSpan\":1}"
+                },
+                new PatternSpec
+                {
+                    id = "pat_cluster_coins", displayNameKey = "pattern.cluster_coins.name", patternId = "cluster",
+                    collectibleIds = new[] { "coin" }, laneMode = CollectibleLaneMode.SingleLane,
+                    minSpacingMetres = 1.8f,
+                    paramsJson = "{\"count\":9,\"zStart\":4,\"spacing\":2.0,\"height\":0,\"columns\":3}"
+                },
+                new PatternSpec
+                {
+                    id = "pat_gem_line", displayNameKey = "pattern.gem_line.name", patternId = "line",
+                    collectibleIds = new[] { "gem" }, laneMode = CollectibleLaneMode.SingleLane,
+                    minSpacingMetres = 1.8f,
+                    paramsJson = "{\"count\":4,\"zStart\":8,\"spacing\":2.4,\"height\":0.8}"
+                },
+                new PatternSpec
+                {
+                    id = "pat_key_line", displayNameKey = "pattern.key_line.name", patternId = "line",
+                    collectibleIds = new[] { "key" }, laneMode = CollectibleLaneMode.SingleLane,
+                    minSpacingMetres = 1.8f,
+                    paramsJson = "{\"count\":1,\"zStart\":10,\"spacing\":2.0,\"height\":0.6}"
+                },
+                new PatternSpec
+                {
+                    id = "pat_letter_run", displayNameKey = "pattern.letter_run.name", patternId = "line",
+                    collectibleIds = new[] { "letter_r" }, laneMode = CollectibleLaneMode.RandomLane,
+                    minSpacingMetres = 1.8f,
+                    paramsJson = "{\"count\":4,\"zStart\":6,\"spacing\":3.0,\"height\":0.6}"
+                },
+                new PatternSpec
+                {
+                    id = "pat_powerup_pickup", displayNameKey = "pattern.powerup_pickup.name", patternId = "line",
+                    collectibleIds = new[] { "powerup_jetpack", "powerup_magnet", "powerup_2x", "powerup_sneakers", "powerup_shield" },
+                    laneMode = CollectibleLaneMode.RandomLane, minSpacingMetres = 1.8f,
+                    paramsJson = "{\"count\":1,\"zStart\":12,\"spacing\":2.0,\"height\":0.6,\"weights\":[1,1,1,1,1]}"
+                },
+                new PatternSpec
+                {
+                    id = "pat_mystery_box", displayNameKey = "pattern.mystery_box.name", patternId = "line",
+                    collectibleIds = new[] { "mystery_box" }, laneMode = CollectibleLaneMode.RandomLane,
+                    minSpacingMetres = 1.8f,
+                    paramsJson = "{\"count\":1,\"zStart\":14,\"spacing\":2.0,\"height\":0.8}"
+                },
+                new PatternSpec
+                {
+                    id = "pat_roof_coins", displayNameKey = "pattern.roof_coins.name", patternId = "line",
+                    collectibleIds = new[] { "coin" }, laneMode = CollectibleLaneMode.SingleLane,
+                    minSpacingMetres = 1.8f,
+                    paramsJson = "{\"count\":5,\"zStart\":8,\"spacing\":2.4,\"height\":3.2}"
+                }
+            };
+        }
+
+        /// <summary>Reward tables for the mystery box and the RIFT word event (TECH_DOC §5.9).</summary>
+        public static RewardTableSpec[] RewardTables()
+        {
+            return new[]
+            {
+                new RewardTableSpec
+                {
+                    id = "rt_mystery_box", displayNameKey = "reward_table.mystery_box.name",
+                    rolls = new Vector2Int(1, 1),
+                    entries = new[]
+                    {
+                        new RewardEntrySpec
+                        {
+                            entryId = "coins_small", weight = 55f, bundleId = "bundle_mystery_coins_small",
+                            currencies = new[] { new CurrencyAmount(CurrencyIds.Coins, 25) }
+                        },
+                        new RewardEntrySpec
+                        {
+                            entryId = "coins_big", weight = 20f, bundleId = "bundle_mystery_coins_big",
+                            currencies = new[] { new CurrencyAmount(CurrencyIds.Coins, 75) }
+                        },
+                        new RewardEntrySpec
+                        {
+                            entryId = "key_one", weight = 14f, bundleId = "bundle_mystery_key_one",
+                            currencies = new[] { new CurrencyAmount(CurrencyIds.Keys, 1) }
+                        },
+                        new RewardEntrySpec
+                        {
+                            entryId = "gem_one", weight = 8f, bundleId = "bundle_mystery_gem_one",
+                            currencies = new[] { new CurrencyAmount(CurrencyIds.Gems, 1) }
+                        },
+                        new RewardEntrySpec
+                        {
+                            entryId = "gem_five", weight = 3f, bundleId = "bundle_mystery_gem_five",
+                            currencies = new[] { new CurrencyAmount(CurrencyIds.Gems, 5) }
+                        }
+                    },
+                    pityRules = new[]
+                    {
+                        new PitySpec { tableId = "", threshold = 12, forcedEntryId = "coins_big" }
+                    }
+                },
+                new RewardTableSpec
+                {
+                    id = "rt_word_rift", displayNameKey = "reward_table.word_rift.name",
+                    rolls = new Vector2Int(1, 1),
+                    entries = new[]
+                    {
+                        new RewardEntrySpec
+                        {
+                            entryId = "word_coins", weight = 100f, bundleId = "bundle_word_rift_coins",
+                            currencies = new[] { new CurrencyAmount(CurrencyIds.Coins, 150) }
+                        }
+                    }
+                }
+            };
+        }
+
+        /// <summary>The M2 letter event: collect R-I-F-T in order for a coin reward.</summary>
+        public static CollectionEventSpec[] CollectionEvents()
+        {
+            return new[]
+            {
+                new CollectionEventSpec
+                {
+                    id = "event_word_rift", displayNameKey = "event.word_rift.name", word = "RIFT",
+                    letterCollectibleIds = new[] { "letter_r", "letter_i", "letter_f", "letter_t" },
+                    rewardTableId = "rt_word_rift", enabled = true, selectionWeight = 1f
                 }
             };
         }

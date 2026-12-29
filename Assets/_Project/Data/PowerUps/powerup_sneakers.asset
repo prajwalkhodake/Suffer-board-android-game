@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372797b1eb3b849df961186df5222052, type: 3}
+  m_Name: powerup_sneakers
+  m_EditorClassIdentifier: 
+  id: powerup_sneakers
+  displayNameKey: powerup.sneakers.name
+  iconAddress: icon/powerup_sneakers
+  hudIconAddress: 
+  stackingRule: 2
+  priority: 10
+  baseDurationSeconds: 10
+  maxCharges: 1
+  levelTable:
+    levels:
+    - level: 1
+      durationMultiplier: 1
+      chargeBonus: 0
+      upgradeCost: 0
+    - level: 2
+      durationMultiplier: 1.15
+      chargeBonus: 0
+      upgradeCost: 300
+    - level: 3
+      durationMultiplier: 1.3
+      chargeBonus: 0
+      upgradeCost: 800
+  effectBehaviourAddress: 
+  activationConditionId: 
+  channels:
+  - channel: 1
+    magnitude: 0.6
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  pickupCollectibleId: powerup_sneakers
+  sfxId: sfx_powerup
+  vfxKey: vfx_powerup_sneakers

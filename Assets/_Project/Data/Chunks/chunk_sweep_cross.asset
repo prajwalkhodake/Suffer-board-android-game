@@ -46,3 +46,39 @@ MonoBehaviour:
     obstacleTag: low
     required: 1
     spawnChance: 1
+  collectiblePatterns:
+  - patternId: pat_line_coins
+    lane: 1
+    zOffset: 0
+    required: 1
+    spawnChance: 1
+  - patternId: pat_line_short
+    lane: 1
+    zOffset: 28
+    required: 1
+    spawnChance: 1
+  - patternId: pat_arc_coins
+    lane: 2
+    zOffset: 26
+    required: 1
+    spawnChance: 1
+  - patternId: pat_letter_run
+    lane: 1
+    zOffset: 28
+    required: 0
+    spawnChance: 0.3
+  - patternId: pat_powerup_pickup
+    lane: 1
+    zOffset: 22
+    required: 0
+    spawnChance: 0.35
+  - patternId: pat_mystery_box
+    lane: 1
+    zOffset: 28
+    required: 0
+    spawnChance: 0.15
+  - patternId: pat_gem_line
+    lane: 2
+    zOffset: 32
+    required: 0
+    spawnChance: 0.25

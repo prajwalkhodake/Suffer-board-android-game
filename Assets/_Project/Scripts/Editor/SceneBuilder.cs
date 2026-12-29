@@ -74,7 +74,7 @@ namespace Skyrift.Editor
             if (manifest == null)
             {
                 Debug.LogError("[Skyrift] No CatalogManifest at " + GreyboxData.ManifestPath +
-                               ". Run Tools > Skyrift > Build M1 Greybox, which authors content before the scene.");
+                               ". Run Tools > Skyrift > Build Greybox, which authors content before the scene.");
                 return;
             }
 

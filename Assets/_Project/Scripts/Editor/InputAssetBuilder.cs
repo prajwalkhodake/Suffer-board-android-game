@@ -138,7 +138,7 @@ namespace Skyrift.Editor
 
             if (asset == null)
             {
-                report.Error(type, AssetName, "asset", "No InputActionAsset assigned. Run Tools > Skyrift > Build M1 Greybox.");
+                report.Error(type, AssetName, "asset", "No InputActionAsset assigned. Run Tools > Skyrift > Build Greybox.");
                 return;
             }
 

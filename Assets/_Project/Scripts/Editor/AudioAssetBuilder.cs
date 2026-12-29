@@ -491,7 +491,7 @@ namespace Skyrift.Editor
 
             if (mixer == null)
             {
-                report.Error(t, MixerName, "mixer", "No AudioMixer. Run Tools > Skyrift > Build M1 Greybox.");
+                report.Error(t, MixerName, "mixer", "No AudioMixer. Run Tools > Skyrift > Build Greybox.");
             }
             else
             {
@@ -520,7 +520,7 @@ namespace Skyrift.Editor
 
             if (catalog == null)
             {
-                report.Error(t, CatalogName, "catalog", "No AudioCatalog. Run Tools > Skyrift > Build M1 Greybox.");
+                report.Error(t, CatalogName, "catalog", "No AudioCatalog. Run Tools > Skyrift > Build Greybox.");
                 return;
             }
 

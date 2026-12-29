@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Skyrift.Editor
 {
     /// <summary>
-    /// One-click assembly of the M1 greybox (TECH_DOC §3.1, §12.1). The point is not convenience — it is that
+    /// One-click assembly of the greybox content (TECH_DOC §3.1, §12.1). The point is not convenience — it is that
     /// the phases have a dependency order which nothing enforces at runtime, and getting it wrong produces a
     /// confusing error instead of the real cause. So the order lives in exactly one place, this file, and the
     /// per-step items exist for when a developer wants to re-run one phase against that same order.
@@ -34,10 +34,10 @@ namespace Skyrift.Editor
     {
         private const string Root = "Tools/Skyrift/";
 
-        [MenuItem(Root + "Build M1 Greybox", priority = 1)]
+        [MenuItem(Root + "Build Greybox", priority = 1)]
         public static void BuildGreybox() => RunAll(false);
 
-        [MenuItem(Root + "Rebuild M1 Greybox (Overwrite)", priority = 2)]
+        [MenuItem(Root + "Rebuild Greybox (Overwrite)", priority = 2)]
         public static void RebuildGreybox() => RunAll(true);
 
         [MenuItem(Root + "Step 1 · Project Settings", priority = 20)]
@@ -113,7 +113,7 @@ namespace Skyrift.Editor
         {
             System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
             string label = overwrite ? "rebuild (overwrite)" : "build";
-            Debug.Log($"[Skyrift] === M1 greybox {label}: 9 phases in dependency order ===");
+            Debug.Log($"[Skyrift] === greybox {label}: 9 phases in dependency order ===");
 
             // 1–2. Infrastructure. Both always re-apply: a drift in a physics or frame-timing value changes the
             // feel of the game and the reproducibility of a seed, so it is not content a hand edit owns.
@@ -152,7 +152,7 @@ namespace Skyrift.Editor
             bool clean = CatalogValidator.Run();
 
             watch.Stop();
-            Debug.Log($"[Skyrift] === M1 greybox {label} finished in {watch.Elapsed.TotalSeconds:F1} s · " +
+            Debug.Log($"[Skyrift] === greybox {label} finished in {watch.Elapsed.TotalSeconds:F1} s · " +
                       (clean
                           ? "catalog clean. Open " + SkyriftPaths.BootScene + " and press Play."
                           : "catalog reported errors — see the ERROR lines above. Play will still boot: the boot " +

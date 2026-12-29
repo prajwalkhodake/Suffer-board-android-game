@@ -36,3 +36,24 @@ MonoBehaviour:
     obstacleTag: low
     required: 1
     spawnChance: 1
+  collectiblePatterns:
+  - patternId: pat_over_obstacle
+    lane: 1
+    zOffset: 6.4
+    required: 1
+    spawnChance: 1
+  - patternId: pat_line_short
+    lane: 2
+    zOffset: 20
+    required: 1
+    spawnChance: 1
+  - patternId: pat_letter_run
+    lane: 1
+    zOffset: 22
+    required: 0
+    spawnChance: 0.3
+  - patternId: pat_gem_line
+    lane: 0
+    zOffset: 16
+    required: 0
+    spawnChance: 0.25

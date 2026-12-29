@@ -57,6 +57,36 @@ MonoBehaviour:
   - key: gb_obs_rooftop
     prefab: {fileID: 6791860074249193771, guid: cddc286ec005a4b39a26e240da334bf4, type: 3}
     prewarm: 3
+  - key: gb_pickup_coin
+    prefab: {fileID: 4341010386683120937, guid: 36033af7e537a49fba453fb1185731ec, type: 3}
+    prewarm: 160
+  - key: gb_pickup_key
+    prefab: {fileID: 2751468755050344550, guid: 02b024e0b34b6486786d68e6abf84ca7, type: 3}
+    prewarm: 12
+  - key: gb_pickup_gem
+    prefab: {fileID: 176745597816936024, guid: a0230499040644de1bf1dd716ef3ab51, type: 3}
+    prewarm: 40
+  - key: gb_pickup_letter
+    prefab: {fileID: 5027824760410271489, guid: b92069ff6110d4ea499a6a2050f06591, type: 3}
+    prewarm: 40
+  - key: gb_pickup_jetpack
+    prefab: {fileID: 1592623863092070584, guid: ae3b240c1529f4825a58ca165ff8cfa3, type: 3}
+    prewarm: 12
+  - key: gb_pickup_magnet
+    prefab: {fileID: 5327671003111025554, guid: 0b5c8f426974742e6ba9f4b48fb6075b, type: 3}
+    prewarm: 12
+  - key: gb_pickup_2x
+    prefab: {fileID: 4342260301357224163, guid: ffcd5a4754ac04515a64b3362e672972, type: 3}
+    prewarm: 12
+  - key: gb_pickup_sneakers
+    prefab: {fileID: 7168978157535325898, guid: b2f20b0174fb34142853deab35972ff4, type: 3}
+    prewarm: 12
+  - key: gb_pickup_shield
+    prefab: {fileID: 6101305270101598373, guid: d8f824a8a0bba4f18a7bc99e422614b3, type: 3}
+    prewarm: 12
+  - key: gb_pickup_mystery_box
+    prefab: {fileID: 9008722309432314758, guid: 5ce821212006b4c9c8cad3a2bde94f6f, type: 3}
+    prewarm: 12
   - key: audio_voice
     prefab: {fileID: 2555674348739214189, guid: e3dbe4f7b5daf4185a9be34145829129, type: 3}
     prewarm: 12

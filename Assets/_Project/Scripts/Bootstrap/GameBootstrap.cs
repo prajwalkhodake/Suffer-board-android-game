@@ -142,6 +142,7 @@ namespace Skyrift.Bootstrap
             // in BootstrapOrder so nothing has to be renumbered.
             _steps.Add(new CorePrimitivesStep());
             _steps.Add(new CatalogStep());
+            _steps.Add(new EconomyStep());
             _steps.Add(new AudioStep());
             _steps.Add(new RunSystemsStep());
             _steps.Add(new UiRootStep());

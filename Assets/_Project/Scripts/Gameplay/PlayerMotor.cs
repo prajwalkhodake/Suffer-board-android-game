@@ -475,6 +475,11 @@ namespace Skyrift.Gameplay
         {
             float value = _hasProfile ? _profile.SpeedAt(_distance) : _balance.SpeedAtDistance(_distance, 1f);
 
+            // Clamp the unmodified profile speed first, then let modifiers (speed power-ups) boost beyond
+            // the profile cap. Clamping after the modifiers would silently cancel any boost at max speed.
+            float cap = _hasProfile ? _profile.MaxSpeed * _profile.Scale : _balance.maxSpeed;
+            if (cap > 0f) value = Mathf.Min(value, cap);
+
             for (int i = 0; i < _speedModifiers.Count; i++) value = _speedModifiers[i].Modify(value, _distance);
 
             float slow = 1f;
@@ -484,8 +489,9 @@ namespace Skyrift.Gameplay
                 slow = Mathf.Lerp(_balance.stumbleSlowFactor, 1f, recovered);
             }
 
-            float cap = _hasProfile ? _profile.MaxSpeed * _profile.Scale : _balance.maxSpeed;
-            _speed = Mathf.Clamp(value * slow, 0f, cap);
+            // Hard safety ceiling for stacked modifiers; well above any authored boost.
+            float hardCap = cap > 0f ? cap * 4f : float.MaxValue;
+            _speed = Mathf.Clamp(value * slow, 0f, hardCap);
 
             // Publish on a meaningful change only: a per-frame event would wake every subscriber for nothing.
             if (Mathf.Abs(_speed - _lastPublishedSpeed) >= 0.05f)

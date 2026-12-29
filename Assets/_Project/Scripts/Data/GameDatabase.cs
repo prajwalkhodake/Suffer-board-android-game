@@ -63,6 +63,11 @@ namespace Skyrift.Data
         IRepository<WorldDefinition> Worlds { get; }
         IRepository<ChunkDefinition> Chunks { get; }
         IRepository<ObstacleDefinition> Obstacles { get; }
+        IRepository<CollectibleDefinition> Collectibles { get; }
+        IRepository<CollectiblePatternDefinition> CollectiblePatterns { get; }
+        IRepository<PowerUpDefinition> PowerUps { get; }
+        IRepository<RewardTableDefinition> RewardTables { get; }
+        IRepository<CollectionEventDefinition> CollectionEvents { get; }
         CatalogManifest Manifest { get; }
         BalanceConfig Balance { get; }
         TrackGenerationConfig TrackGeneration { get; }
@@ -80,6 +85,11 @@ namespace Skyrift.Data
         public IRepository<WorldDefinition> Worlds { get; }
         public IRepository<ChunkDefinition> Chunks { get; }
         public IRepository<ObstacleDefinition> Obstacles { get; }
+        public IRepository<CollectibleDefinition> Collectibles { get; }
+        public IRepository<CollectiblePatternDefinition> CollectiblePatterns { get; }
+        public IRepository<PowerUpDefinition> PowerUps { get; }
+        public IRepository<RewardTableDefinition> RewardTables { get; }
+        public IRepository<CollectionEventDefinition> CollectionEvents { get; }
         public CatalogManifest Manifest { get; }
         public BalanceConfig Balance => Manifest.balance;
         public TrackGenerationConfig TrackGeneration => Manifest.trackGeneration;
@@ -96,6 +106,11 @@ namespace Skyrift.Data
             Worlds = new Repository<WorldDefinition>(manifest?.worlds, report);
             Chunks = new Repository<ChunkDefinition>(manifest?.chunks, report);
             Obstacles = new Repository<ObstacleDefinition>(manifest?.obstacles, report);
+            Collectibles = new Repository<CollectibleDefinition>(manifest?.collectibles, report);
+            CollectiblePatterns = new Repository<CollectiblePatternDefinition>(manifest?.collectiblePatterns, report);
+            PowerUps = new Repository<PowerUpDefinition>(manifest?.powerUps, report);
+            RewardTables = new Repository<RewardTableDefinition>(manifest?.rewardTables, report);
+            CollectionEvents = new Repository<CollectionEventDefinition>(manifest?.collectionEvents, report);
 
             manifest?.Validate(report);
             IsValid = report != null && report.IsValid;
@@ -133,6 +148,17 @@ namespace Skyrift.Data
                                 report.Error(t, chunk.Id, "obstacle_ref", $"No obstacle matches tag '{slot.obstacleTag}'.");
                         }
                     }
+
+                    if (chunk.collectiblePatterns != null)
+                    {
+                        for (int p = 0; p < chunk.collectiblePatterns.Length; p++)
+                        {
+                            CollectiblePatternRef patternRef = chunk.collectiblePatterns[p];
+                            if (patternRef == null || string.IsNullOrEmpty(patternRef.patternId)) continue;
+                            if (!CollectiblePatterns.TryGet(patternRef.patternId, out _))
+                                report.Error(t, chunk.Id, "pattern_ref", $"No collectible pattern matches id '{patternRef.patternId}'.");
+                        }
+                    }
                 }
 
                 if (!hasAnyChunk) report.Error(t, world.Id, "world_chunks", "World has no eligible chunks.");
@@ -151,7 +177,85 @@ namespace Skyrift.Data
             if (Audio != null && !PoolHasKey(Audio.voicePoolKey))
                 report.Error(t, Audio.Id, "pool_ref", $"Audio voice pool '{Audio.voicePoolKey}' is not in the PoolCatalog.");
 
+            ValidateCollectibleCrossReferences(report);
+
             return report.IsValid ? Result.Ok() : Result.Fail(ErrorCodes.CatalogInvalid, $"{report.ErrorCount} catalog error(s).");
+        }
+
+        private void ValidateCollectibleCrossReferences(ValidationReport report)
+        {
+            const string t = nameof(GameDatabase);
+
+            // Collectibles → pools, power-ups, reward tables.
+            for (int i = 0; i < Collectibles.Count; i++)
+            {
+                CollectibleDefinition c = Collectibles.All[i];
+                if (!string.IsNullOrEmpty(c.poolKey) && !PoolHasKey(c.poolKey))
+                    report.Error(t, c.Id, "pool_ref", $"Collectible pool key '{c.poolKey}' is not in the PoolCatalog.");
+
+                if (c.kind == CollectibleKind.PowerUpPickup && !string.IsNullOrEmpty(c.powerUpId)
+                    && !PowerUps.TryGet(c.powerUpId, out _))
+                    report.Error(t, c.Id, "powerup_ref", $"No power-up matches id '{c.powerUpId}'.");
+
+                if (c.kind == CollectibleKind.MysteryBox && !string.IsNullOrEmpty(c.rewardTableId)
+                    && !RewardTables.TryGet(c.rewardTableId, out _))
+                    report.Error(t, c.Id, "reward_table_ref", $"No reward table matches id '{c.rewardTableId}'.");
+            }
+
+            // Patterns → collectibles.
+            for (int i = 0; i < CollectiblePatterns.Count; i++)
+            {
+                CollectiblePatternDefinition p = CollectiblePatterns.All[i];
+                if (p.collectibleIds == null) continue;
+                for (int j = 0; j < p.collectibleIds.Length; j++)
+                {
+                    if (!Collectibles.TryGet(p.collectibleIds[j], out _))
+                        report.Error(t, p.Id, "collectible_ref", $"Collectible id '{p.collectibleIds[j]}' does not resolve.");
+                }
+            }
+
+            // Power-ups → pickup collectible, priority uniqueness per shared channel.
+            for (int i = 0; i < PowerUps.Count; i++)
+            {
+                PowerUpDefinition p = PowerUps.All[i];
+                if (!string.IsNullOrEmpty(p.pickupCollectibleId) && !Collectibles.TryGet(p.pickupCollectibleId, out _))
+                    report.Error(t, p.Id, "collectible_ref", $"pickupCollectibleId '{p.pickupCollectibleId}' does not resolve.");
+
+                if (p.channels == null) continue;
+                for (int ci = 0; ci < p.channels.Length; ci++)
+                {
+                    PowerUpChannelContribution channel = p.channels[ci];
+                    if (channel == null) continue;
+                    for (int j = i + 1; j < PowerUps.Count; j++)
+                    {
+                        PowerUpDefinition other = PowerUps.All[j];
+                        if (other == null || other.priority != p.priority || other.channels == null) continue;
+                        for (int cj = 0; cj < other.channels.Length; cj++)
+                        {
+                            if (other.channels[cj] != null && other.channels[cj].channel == channel.channel)
+                            {
+                                report.Error(t, p.Id, "priority_unique",
+                                    $"Priority {p.priority} conflicts with '{other.Id.Value}' on channel {channel.channel}.");
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Collection events → letter collectibles, reward table.
+            for (int i = 0; i < CollectionEvents.Count; i++)
+            {
+                CollectionEventDefinition e = CollectionEvents.All[i];
+                if (!string.IsNullOrEmpty(e.rewardTableId) && !RewardTables.TryGet(e.rewardTableId, out _))
+                    report.Error(t, e.Id, "reward_table_ref", $"No reward table matches id '{e.rewardTableId}'.");
+
+                if (e.letterCollectibleIds == null) continue;
+                for (int j = 0; j < e.letterCollectibleIds.Length; j++)
+                {
+                    if (!Collectibles.TryGet(e.letterCollectibleIds[j], out _))
+                        report.Error(t, e.Id, "letter_ref", $"Letter collectible '{e.letterCollectibleIds[j]}' does not resolve.");
+                }
+            }
         }
 
         private bool PoolHasKey(string key)

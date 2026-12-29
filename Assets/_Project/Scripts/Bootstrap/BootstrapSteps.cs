@@ -12,6 +12,7 @@ using Skyrift.Core.Randomization;
 using Skyrift.Core.Services;
 using Skyrift.Core.Time;
 using Skyrift.Data;
+using Skyrift.Economy;
 using Skyrift.Gameplay;
 using Skyrift.Track;
 
@@ -276,9 +277,16 @@ namespace Skyrift.Bootstrap
             // and a handler left pointing at a dead buffer would push into it on the next run.
             services.Register(new InputIntentBridge(input, buffer));
 
-            // ── Player, chaser, sensor ───────────────────────────────────────────────────────────────
+            // ── Player, power-ups, chaser, sensor ────────────────────────────────────────────────────
             config.playerMotor.Construct(database.Balance, context.Bus, context.Log);
             services.Register<IPlayerMotor>(config.playerMotor);
+
+            // The power-up engine is created after score + motor so its channel modifiers can attach to the
+            // motor immediately and its score-multiplier channel can drive the score calculator (§4.10).
+            var powerUps = new PowerUpService(database, context.Bus, context.Log, score);
+            powerUps.AttachMotor(config.playerMotor);
+            services.Register<IPowerUpService>(powerUps);
+            services.Register(powerUps);
 
             // The motor re-bases its own rig on a shift rather than living under a translated root. The
             // chaser needs no listener: it reads the motor's already-re-based ForwardOffset every tick.
@@ -287,15 +295,30 @@ namespace Skyrift.Bootstrap
             config.chaser.Construct(database.Balance, context.Bus, config.playerMotor);
             services.Register<IChaserSystem>(config.chaser);
 
-            // No shield provider in M1. The M2 hoverboard implements IShieldProvider and is passed here;
-            // the sensor and the resolver do not change (§4.10).
+            // The power-up service is both the shield (crash absorption) and invulnerability provider; the
+            // sensor and the resolver stay unaware of power-ups (§4.7, §4.10).
             config.playerSensor.Construct(config.playerMotor, resolver, contactIndex, config.chaser,
-                database.Balance, context.Bus, context.Log);
+                database.Balance, context.Bus, context.Log, powerUps, powerUps);
             services.Register(config.playerSensor);
 
+            // ── Collectibles (M2) ────────────────────────────────────────────────────────────────────
+            IWallet wallet = services.Resolve<IWallet>();
+            IRewardGranter rewardGranter = services.Resolve<IRewardGranter>();
+            IRewardTableResolver rewardTables = services.Resolve<IRewardTableResolver>();
+
+            var collectibles = new CollectibleSpawner();
+            collectibles.Construct(database, pools, score, powerUps, rewardGranter, rewardTables,
+                context.Bus, context.Log, config.poolRoot, config.playerMotor, powerUps);
+            services.Register(collectibles);
+            services.Register<ICollectibleSpawner>(collectibles);
+
+            // Track keeps one populator seam (§4.5, §4.9): the composite fans each chunk to obstacles and
+            // collectibles so neither system has to know about the other.
+            var compositePopulator = new CompositeChunkPopulator(populator, collectibles);
+
             // ── Continue policy ──────────────────────────────────────────────────────────────────────
-            // Continues are M2 scope. NoContinueOfferPolicy is a real policy, not a stub: "this build does
-            // not offer a continue" is a legitimate product state and it keeps crash → results honest.
+            // With the DEV free-continue flag set, the debug policy exercises the whole offer/resume path
+            // without charging; otherwise the real policy spends keys through the wallet (§4.12, §6.3).
             bool freeContinues = config.allowFreeContinues;
 #if !DEV && !UNITY_EDITOR
             // A release build cannot hand out free continues because a scene flag was left on. The define is
@@ -304,7 +327,7 @@ namespace Skyrift.Bootstrap
 #endif
             IContinueOfferPolicy continuePolicy = freeContinues
                 ? new DebugContinueOfferPolicy(database.Continue, true)
-                : (IContinueOfferPolicy)new NoContinueOfferPolicy();
+                : (IContinueOfferPolicy)new EconomyContinueOfferPolicy(database.Continue, wallet);
             services.Register(continuePolicy);
 
             // ── Run controller ───────────────────────────────────────────────────────────────────────
@@ -327,7 +350,10 @@ namespace Skyrift.Bootstrap
                 Origin = origin,
                 TrackRoot = config.trackRoot,
                 Music = services.Resolve<IMusicIntensityDriver>(),
-                Flow = flow
+                Flow = flow,
+                PowerUps = powerUps,
+                Collectibles = collectibles,
+                ChunkPopulator = compositePopulator
             });
 
             if (!run.IsReady)

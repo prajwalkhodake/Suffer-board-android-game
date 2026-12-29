@@ -44,6 +44,12 @@ namespace Skyrift.Data
         [Tooltip("Lateral offset (in lane widths) above which a contact is a side scrape rather than head-on.")]
         [Range(0.1f, 1f)] public float grazeLateralThreshold = 0.55f;
 
+        [Header("Pickups")]
+        [Tooltip("Multiplier applied to the magnet power-up's pickup-radius bonus to get its attraction range.")]
+        [Min(1f)] public float magnetRangeScale = 1.75f;
+        [Tooltip("Metres per second a magnet-attracted pickup travels toward the player.")]
+        [Min(0.1f)] public float pickupAttractSpeed = 18f;
+
         [Header("Stumble")]
         [Range(0.1f, 1f)] public float stumbleSlowFactor = 0.55f;
         [Min(0.1f)] public float stumbleRecoveryTime = 1.1f;

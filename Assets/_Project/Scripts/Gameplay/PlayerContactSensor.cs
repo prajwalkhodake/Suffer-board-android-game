@@ -50,13 +50,15 @@ namespace Skyrift.Gameplay
         private ObstacleContactIndex _index;
         private IChaserSystem _chaser;
         private IShieldProvider _shield;
+        private IInvulnerabilityProvider _invulnerability;
         private IEventBus _bus;
         private ILog _log;
         private BalanceConfig _balance;
         private bool _contactsEnabled;
 
         public void Construct(IPlayerMotor motor, ICollisionResolver resolver, ObstacleContactIndex index,
-            IChaserSystem chaser, BalanceConfig balance, IEventBus bus, ILog log, IShieldProvider shield = null)
+            IChaserSystem chaser, BalanceConfig balance, IEventBus bus, ILog log, IShieldProvider shield = null,
+            IInvulnerabilityProvider invulnerability = null)
         {
             _motor = motor;
             _resolver = resolver;
@@ -66,6 +68,19 @@ namespace Skyrift.Gameplay
             _bus = bus;
             _log = log;
             _shield = shield;
+            _invulnerability = invulnerability;
+        }
+
+        /// <summary>Swap the shield source when a power-up service is attached after construction.</summary>
+        public void SetShieldProvider(IShieldProvider shield)
+        {
+            _shield = shield;
+        }
+
+        /// <summary>Swap the invulnerability source when a power-up service is attached after construction.</summary>
+        public void SetInvulnerabilityProvider(IInvulnerabilityProvider invulnerability)
+        {
+            _invulnerability = invulnerability;
         }
 
         /// <summary>Disabled on crash, pause and ads so a frozen run cannot register a new hit.</summary>
@@ -110,8 +125,9 @@ namespace Skyrift.Gameplay
             if (_clearedContacts.Contains(id)) return;
 
             // Invulnerability is checked before resolution so the stumble counter cannot be advanced by a
-            // contact the player is currently immune to.
-            if (_motor.IsInvulnerable) return;
+            // contact the player is currently immune to. Both the motor's timed respawn invulnerability and
+            // the power-up channel count: a jetpack is as immune as a fresh respawn.
+            if (_motor.IsInvulnerable || (_invulnerability != null && _invulnerability.IsInvulnerable)) return;
 
             if (!_index.TryGet(id, out ObstacleInstance obstacle)) return;
 

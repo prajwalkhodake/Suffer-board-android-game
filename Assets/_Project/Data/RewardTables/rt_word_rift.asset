@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71941d1efdcea4542b7adac8d560a0eb, type: 3}
+  m_Name: rt_word_rift
+  m_EditorClassIdentifier: 
+  id: rt_word_rift
+  displayNameKey: reward_table.word_rift.name
+  entries:
+  - entryId: word_coins
+    weight: 100
+    bundle:
+      bundleId: bundle_word_rift_coins
+      currencies:
+      - currencyId: coins
+        amount: 150
+      itemIds: []
+      powerUpIds: []
+    minPlayerLevel: 0
+    maxPerSession: 0
+  rolls: {x: 1, y: 1}
+  guaranteedEntryIds: []
+  pityRules: []

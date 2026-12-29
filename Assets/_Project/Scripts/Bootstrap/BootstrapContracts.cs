@@ -40,6 +40,7 @@ namespace Skyrift.Bootstrap
         public const int RemoteConfig = 40;
         public const int Consent = 50;
         public const int ServiceAdapters = 60;
+        public const int Economy = 68;
         public const int Meta = 70;
         public const int Audio = 80;
         public const int Preload = 90;

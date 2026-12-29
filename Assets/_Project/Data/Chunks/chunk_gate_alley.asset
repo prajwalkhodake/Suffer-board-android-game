@@ -41,3 +41,24 @@ MonoBehaviour:
     obstacleTag: high
     required: 1
     spawnChance: 1
+  collectiblePatterns:
+  - patternId: pat_line_coins
+    lane: 1
+    zOffset: 2
+    required: 1
+    spawnChance: 1
+  - patternId: pat_line_short
+    lane: 1
+    zOffset: 28
+    required: 1
+    spawnChance: 1
+  - patternId: pat_key_line
+    lane: 0
+    zOffset: 20
+    required: 0
+    spawnChance: 0.3
+  - patternId: pat_letter_run
+    lane: 1
+    zOffset: 20
+    required: 0
+    spawnChance: 0.3

@@ -633,14 +633,25 @@ public interface ICollectiblePattern {                    // extension point
     void Emit(in PatternContext ctx, ICollectibleEmit sink);
 }
 public interface IAttractorSink { void AttractTo(Vector3 target, float strength); }
+public interface ICollectibleEmit { void Emit(StableId collectibleId, int lane, float localZ, float localY); }
+public readonly struct CollectContext { /* power-ups, rewards, reward tables, bus, RNG, spawner, letter tracker, log, awardAmount */ }
+public interface ICollectibleKindBehaviour { bool CanHandle(CollectibleDefinition d); void OnCollected(CollectibleInstance i, in CollectContext ctx); }
+public interface ICollectibleAwardPolicy { int ResolveAmount(CollectibleDefinition d, in CollectContext ctx); }
+public interface ICollectionEventTracker {
+    CollectionEventDefinition ActiveEvent { get; }
+    StableId NextExpectedCollectibleId { get; }
+    bool IsCompleted { get; }
+    bool TryCollectLetter(CollectibleInstance instance, in CollectContext context);
+}
+public interface IPickupRadiusModifier { float BonusRadius { get; } float AttractRange { get; } float AttractSpeed { get; } }
 ```
 
-- Patterns: `line`, `arc`, `over-obstacle`, `zigzag`, `cluster`, all authored as `CollectiblePatternDefinition` data referenced by chunk definitions. Adding a pattern = new `ICollectiblePattern` class + data entry.
-- Magnet effect and per-collectible pickup radius are power-up contributions (`IPickupRadiusModifier`), not fields on the coin.
-- Collection awards through the economy API (`IRewardGranter`), never by mutating the wallet directly.
-- Letter/word events are a `CollectionEventDefinition` (letters with spawn weights); completing the word grants a reward from a `RewardTableDefinition`.
+- Patterns: `line`, `arc`, `over_obstacle` (alias `over-obstacle`), `zigzag`, `cluster`, all authored as `CollectiblePatternDefinition` data referenced by chunk definitions. Adding a pattern = new `ICollectiblePattern` class + registration + data entry.
+- Magnet effect and per-collectible pickup radius are power-up contributions (`IPickupRadiusModifier`), not fields on the coin. `IInvulnerabilityProvider` is its sibling seam for the contact sensor.
+- Collection awards through the reward API (`IRewardGranter`), never by mutating the wallet directly. The spawner resolves the amount via `ICollectibleAwardPolicy`, tells the score calculator, runs the matching `ICollectibleKindBehaviour`, publishes `CollectibleCollectedEvent`, and releases the pooled instance.
+- Letter/word events are a `CollectionEventDefinition` (§5.9.1): letters are ordinary `CollectibleDefinition` rows referenced positionally by the word. The tracker accepts only the next expected letter; completing the word grants the reward table and publishes `WordCompletedEvent`. Choosing among enabled events is weighted by `selectionWeight` at run start.
 
-**Publishes:** `CollectibleCollectedEvent(kind, amount)`, `WordCompletedEvent(wordId)`, `MysteryBoxOpenedEvent(tableId, grants)`.
+**Publishes:** `CollectibleCollectedEvent(kind, amount, collectibleId)`, `WordCompletedEvent(wordId, word)`, `MysteryBoxOpenedEvent(tableId, grants)`.
 **Consumes:** `PowerUpActivatedEvent` (magnet), `RunStartedEvent`.
 **Extension point:** `ICollectiblePattern`, `ICollectibleKindBehaviour`, `ICollectibleAwardPolicy`.
 
@@ -675,10 +686,11 @@ public abstract class PowerUpEffectBehaviour : ScriptableObject {   // extension
 **Rules**
 
 - Stacking/priority/duration/charge rules are **data** (`PowerUpDefinition`: stacking rule, priority, duration, max charges, activation conditions, upgrade levels). Code only interprets the rule enum.
-- Effects apply as *contributions* to well-known channels: speed, jump height, pickup radius, score multiplier, crash absorption, invulnerability, camera/FX. A new power-up that touches only these channels needs **zero** code.
-- A power-up needing new mechanics implements `PowerUpEffectBehaviour` — a new class, no engine edits.
+- Effects apply as *contributions* to well-known channels (`PowerUpChannel`: `Speed`, `JumpHeight`, `PickupRadius`, `ScoreMultiplier`, `CrashAbsorb`, `Invulnerability`, `FxIntensity`). A new power-up that touches only these channels needs **zero** code; its `effectBehaviourAddress` may be empty.
+- The service exposes itself through the consumer seams rather than letting consumers read it: `ISpeedModifier` / `IJumpModifier` (motor), `IPickupRadiusModifier` / `IInvulnerabilityProvider` (collectible spawner), `IShieldProvider` / `IInvulnerabilityProvider` (contact sensor). One power-up may win several channels; the highest `priority` wins a contested channel.
+- A power-up needing new mechanics implements `PowerUpEffectBehaviour` — a new class, no engine edits — and points `effectBehaviourAddress` at the asset. An address that does not resolve is a warning and the power-up still runs on its channels.
 - Upgrade levels multiply authored parameters via `PowerUpLevelTable` (data), never hardcoded.
-- Expiry is driven by `IClock` so tests can fast-forward; `Tick` is called once per frame by `RunController`, not per-power-up `Update`.
+- Expiry and charge consumption are driven by `IClock` so tests can fast-forward; `Tick` is called once per frame by `RunController`, not per-power-up `Update`. `RunController.Tick` runs `PowerUps.Tick(dt)` before collectibles, so a pickup that activates this frame is active for the rest of it. `ResetForRun` re-applies nothing from a previous run and pushes the baseline multiplier.
 
 **Publishes:** `PowerUpActivatedEvent(id, source, level)`, `PowerUpDeactivatedEvent(id, reason)`, `PowerUpChargeConsumedEvent(id)`.
 **Consumes:** `RunStartedEvent`, `ChunkActivatedEvent` (auto-grant pickups), `PlayerCrashedEvent` (consume shield).
@@ -695,11 +707,18 @@ public interface IScoreCalculator {
     long CurrentScore { get; }
     float DistanceMetres { get; }
     int Combo { get; }
+    float Multiplier { get; }
     void Tick(float dt, float playerSpeed);          // allocation-free, no LINQ
     void OnCollected(int amount, CollectibleKind kind);
     void OnPowerUpMultiplierChanged(float factor);
+    void SetMissionSetsCompleted(int sets);          // global multiplier; M4 feeds this
+    void BreakCombo();                               // stumble/crash
     ScoreBreakdown Breakdown { get; }                // struct snapshot for results screen
-    void ResetForRun();
+    void ResetForRun();                              // clears contributors/modifiers, publishes baseline
+    void AddContributor(IScoreContributor contributor);
+    void RemoveContributor(IScoreContributor contributor);
+    void AddModifier(IScoreModifier modifier);
+    void RemoveModifier(IScoreModifier modifier);
 }
 public interface IScoreContributor { float Contribute(in ScoreContext ctx); }   // extension point
 public interface IScoreModifier    { float Modify(float baseScore, in ScoreContext ctx); }
@@ -735,7 +754,8 @@ public interface IRunController {
 
 - `StartRunAsync`: resolve world + character + boards + active modifiers → `TrackGenerator.Initialize(seed)` → prewarm pools → reset all run systems → input enabled → flow `Running`.
 - Crash: freeze gameplay simulation (time scale 0 on the run clock, **not** `Time.timeScale`) → play crash sequence on unscaled time → raise `RunCrashedEvent` → flow `Crashed` → optional `ContinueOffer`.
-- Continue sources, key cost escalation and ad availability all come from data + Remote Config; the controller only asks `IContinueOfferPolicy`.
+- Continue sources, key cost escalation and ad availability all come from data + Remote Config; the controller only asks `IContinueOfferPolicy`. The shipped production policy is `EconomyContinueOfferPolicy` in `Skyrift.Bootstrap` (it spends keys through `IWallet` and shows a rewarded ad through the `IContinueAdProvider` seam); Gameplay cannot reference Economy or Services, so only the port interface and the dev-only `DebugContinueOfferPolicy` live beside the controller.
+- `ApplyContinue` resets the run clock, stumble count and invulnerability window, clears obstacles and collectibles ahead for the configured clearance distance, moves the chaser back, re-enables the sensor, and leaves active power-ups and word progress intact.
 - Ending: score committed, wallet granted, missions progressed, analytics emitted, save written, flow `Results`.
 - Only one run may be active; `StartRunAsync` returns `Fail(RunAlreadyActive)` otherwise.
 
@@ -750,24 +770,38 @@ public interface IRunController {
 **Contract**
 
 ```csharp
+// Economy (Skyrift.Economy)
 public interface IWallet {
-    long Get(StableId currencyId);
-    bool TrySpend(StableId currencyId, long amount, SpendReason reason, out TransactionId tx);
-    TransactionId Grant(StableId currencyId, long amount, GrantReason reason);
+    long Get(string currencyId);
+    bool TrySpend(string currencyId, long amount, SpendReason reason, out TransactionId tx);
+    TransactionId Grant(string currencyId, long amount, GrantReason reason);
     IReadOnlyList<CurrencyBalance> Snapshot();
+    IReadOnlyList<LedgerEntry> Ledger { get; }
+    long LedgerCursor { get; }
+    void Restore(IEnumerable<CurrencyAmount> balances, long ledgerCursor);   // save hydration, no grants
+    event Action<CurrencyChangedEvent> Changed;
 }
+// Data (Skyrift.Data) because Gameplay and Meta both consume rewards and may not reference Economy
 public interface IRewardGranter {
     Task<Result> GrantAsync(RewardBundle bundle, GrantReason reason, CancellationToken ct);
+    RewardGrant GrantCurrency(string currencyId, long amount, GrantReason reason);
+    RewardGrant[] GrantBundle(RewardBundle bundle, GrantReason reason);
 }
+public interface IRewardTableResolver {
+    RewardGrant[] RollAndGrant(string tableId, GrantReason reason, IRandomProvider random, out string bundleId);
+    bool TryRollBundle(string tableId, IRandomProvider random, out string entryId, out RewardBundle bundle);
+}
+// Economy (Skyrift.Economy)
 public interface IShopService {
-    bool IsPurchasable(StableId shopItemId, out PurchaseBlocker blocker);
-    Task<Result<PurchaseReceipt>> PurchaseAsync(StableId shopItemId, CancellationToken ct);
+    bool IsPurchasable(string shopItemId, out PurchaseBlocker blocker);
+    Task<Result<PurchaseReceipt>> PurchaseAsync(string shopItemId, CancellationToken ct);
     IReadOnlyList<ShopOffer> GetActiveOffers(OfferSurface surface);
 }
 ```
 
-- Every mutation goes through a `TransactionId` and emits a ledger event — the ledger is the audit trail for support and for save diffing.
-- `RewardBundle` is a data type (currency amounts, item ids, weights) resolved by `IRewardTableResolver`; reward tables are weighted and data-driven.
+- Every mutation goes through a `TransactionId` and emits a ledger entry and `CurrencyChangedEvent` — the ledger is the audit trail for support and for save diffing. `Restore` hydrates balances from a save without emitting grants.
+- Currency ids are plain strings (`CurrencyIds.Coins/Keys/Gems`), not `StableId`; bad ids are a validation error, never a wallet exception.
+- `RewardBundle` (currency amounts, item ids, power-up ids) is a data type resolved by `IRewardTableResolver`; reward tables are weighted and data-driven. `RewardTableResolver` honours guaranteed entries, per-entry player-level and per-session caps, and pity rules (forced entry when `counter + 1 >= threshold`). `IRewardItemSink` receives item/power-up grants so Economy never references Meta.
 - Pricing, discounts, daily deals and IAP mapping are data + Remote Config overrides; code has no prices.
 - IAP receipts are validated through `IIapService` then granted via `IRewardGranter` (never directly), and are idempotent by transaction id.
 
@@ -1054,24 +1088,37 @@ Universal conventions:
 | `kind` | enum `Coin, Key, Gem, Letter, PowerUpPickup, MysteryBox` | ✔ | drives award routing |
 | `prefabAddress` | Addressables key | ✔ | |
 | `baseValue` | int | ✔ | ≥ 0 |
-| `currencyId` | StableId | cond | required when `kind` grants currency |
+| `currencyId` | string (currency id) | cond | required when `kind` grants currency |
 | `powerUpId` | StableId | cond | required when `kind == PowerUpPickup` |
 | `rewardTableId` | StableId | cond | required when `kind == MysteryBox` |
+| `letterSymbol` | string (single A–Z) | cond | required when `kind == Letter` |
 | `pickupRadius` | float | ✔ | > 0 |
 | `attractable` | bool | ✔ | |
 | `poolKey` | StableId | ✔ | exists in `PoolCatalog` |
-| `sfxId`, `vfxKey` | StableId | ✔ | resolve |
+| `sfxId`, `vfxKey` | StableId | ✔ | resolve (`vfxKey` optional until M6) |
 
 ### 5.7 `CollectiblePatternDefinition`
 
 | Field | Type | Req | Rules |
 |---|---|---|---|
 | `id` | StableId | ✔ | |
-| `patternId` | StableId | ✔ | resolves to an `ICollectiblePattern` implementation |
+| `patternId` | StableId | ✔ | one of the built-in ids `line`, `arc`, `over_obstacle` (alias `over-obstacle`), `zigzag`, `cluster`, or a registered `ICollectiblePattern` |
 | `collectibleIds` | `StableId[]` | ✔ | ≥1, each resolves |
 | `paramsJson` | string | | parsed by the pattern; must be valid JSON |
 | `laneMode` | enum `SingleLane, AllLanes, RandomLane` | ✔ | |
-| `minSpacingMetres` | float | ✔ | ≥ collectible radius ×2 |
+| `minSpacingMetres` | float | ✔ | effective spacing is `max(spacing, minSpacingMetres)` |
+
+`paramsJson` keys: `count`, `zStart` (metres from chunk start), `spacing`, `height` (metres above pickup height), `laneSpan` (zigzag), `columns` (cluster), `weights` (per `collectibleIds` entry, weighted pick per emitted item). Counts are clamped (32 per lane); Z is clamped to the chunk's `0.5 .. length-0.5` interior.
+
+`ChunkDefinition.collectiblePatterns` rows are `CollectiblePatternRef`:
+
+| Field | Type | Req | Rules |
+|---|---|---|---|
+| `patternId` | StableId | ✔ | resolves to a `CollectiblePatternDefinition` |
+| `lane` | int | ✔ | 0 .. laneCount-1; base lane for `SingleLane`, ignored by other modes |
+| `zOffset` | float | ✔ | ≥ 0, added to the pattern's `zStart` |
+| `required` | bool | ✔ | required refs always spawn; optional refs roll `spawnChance` |
+| `spawnChance` | float | ✔ | (0, 1]; values below 0.01 warn |
 
 ### 5.8 `PowerUpDefinition`
 
@@ -1083,22 +1130,35 @@ Universal conventions:
 | `priority` | int | ✔ | higher wins ties; unique per conflicting channel |
 | `baseDurationSeconds` | float | ✔ | > 0 |
 | `maxCharges` | int | ✔ | ≥ 1 |
-| `levelTable` | `PowerUpLevelEntry[]` (level → duration multiplier, charge bonus, upgrade cost) | ✔ | levels contiguous from 1, costs non-decreasing |
-| `effectBehaviourAddress` | Addressables key | ✔ | asset derives `PowerUpEffectBehaviour` |
-| `activationConditionId` | StableId (optional) | | resolves to `IActivationCondition` |
-| `channels` | `PowerUpChannelContribution[]` (channel, magnitude, curve) | | channels: `Speed, JumpHeight, PickupRadius, ScoreMultiplier, CrashAbsorb, Invulnerability, FxIntensity` |
-| `pickupCollectibleId` | StableId | | the collectible that grants it |
-| `sfxId`, `vfxKey`, `hudIconAddress` | StableId | ✔ | |
+| `levelTable` | `PowerUpLevelTable` (`levels[]`: level, durationMultiplier, chargeBonus, upgradeCost) | ✔ | levels contiguous from 1, costs non-decreasing, level 1 cost 0 |
+| `effectBehaviourAddress` | Addressables key | cond | required only when the power-up needs mechanics beyond `channels`; asset derives `PowerUpEffectBehaviour`. Empty for channel-only power-ups (§7.2) |
+| `activationConditionId` | StableId (optional) | | resolves to an `IActivationCondition` |
+| `channels` | `PowerUpChannelContribution[]` (channel, magnitude, curve) | ✔ for channel-only power-ups | channels: `Speed, JumpHeight, PickupRadius, ScoreMultiplier, CrashAbsorb, Invulnerability, FxIntensity`; `ScoreMultiplier` ≥ 1; at most one active winner per channel, resolved by `priority` |
+| `pickupCollectibleId` | StableId | | the collectible that grants it; resolves and points back via `powerUpId` |
+| `sfxId`, `vfxKey`, `hudIconAddress`, `iconAddress` | StableId | | `hudIconAddress` falls back to `iconAddress` |
 
 ### 5.9 `RewardTableDefinition`
 
 | Field | Type | Req | Rules |
 |---|---|---|---|
 | `id` | StableId | ✔ | |
-| `entries` | `RewardEntry[]` (`weight`, `rewardBundle`, `minPlayerLevel`, `maxPerSession`) | ✔ | Σweight > 0; rewards non-empty |
+| `entries` | `RewardEntry[]` (`entryId`, `weight`, `bundle`, `minPlayerLevel`, `maxPerSession`) | ✔ | Σweight > 0; rewards non-empty; unique entry ids |
 | `rolls` | `Vector2Int` (min,max) | ✔ | 1 ≤ min ≤ max |
-| `guaranteedEntryIds` | `StableId[]` | | must exist in `entries` |
-| `pityRules` | `PityRule[]` (table, threshold, forced entry) | | thresholds > 0 |
+| `guaranteedEntryIds` | `StableId[]` | | must exist in `entries`; granted once per open |
+| `pityRules` | `PityRule[]` (`tableId`, `threshold`, `forcedEntryId`) | | thresholds > 0; forced entry exists in this table; empty `tableId` means this table; forced when `counter + 1 >= threshold`, counter resets on force |
+
+### 5.9.1 `CollectionEventDefinition` (collectible word event)
+
+| Field | Type | Req | Rules |
+|---|---|---|---|
+| `id` | StableId | ✔ | |
+| `word` | string | ✔ | uppercase A–Z only |
+| `letterCollectibleIds` | `StableId[]` | ✔ | length equals `word`; each resolves to a `Letter` collectible whose `letterSymbol` matches the character at that index |
+| `rewardTableId` | StableId | ✔ | resolves; rolled with `GrantReason.WordEvent` when the word completes |
+| `enabled` | bool | ✔ | disabled events are never selected for a run |
+| `selectionWeight` | float | ✔ | > 0; weighted selection among enabled events at run start |
+
+The tracker accepts letters only in word order; a wrong or already-collected letter is ignored. Completion pays once and publishes `WordCompletedEvent`. Letter spawn patterns substitute the next expected letter id for any `Letter`-kind collectible they emit, so one pattern definition can place the whole word.
 
 ### 5.10 `ShopItemDefinition`
 
@@ -1876,6 +1936,7 @@ Only append here when an **architectural contract** changes (dependency arrows, 
 | 1.0.0 | 2026-10-31 | Architecture | Initial contract: modules, DAG, 42 extension points, save v1 mechanism, RC/analytics registries | ADR-0001 … ADR-0012 |
 | 1.0.1 | 2026-11-01 | Architecture | §13.2 rule 1 clarified: contract-unit files (interface + implementations + signature value types) are permitted, to keep small value types from exploding the file count. No interface, DAG or schema change. | ADR-0013 |
 | 1.0.2 | 2026-11-01 | Architecture | M1 contracts reconciled to the shipped surface; no DAG or save change. **§4.4** motor gains `GroundHeight`, `ForwardOffset`, `SetSupportHeight` and the sensor-declares/motor-interprets split. **§4.5** `Initialize(config, rng)` replaced by `Initialize(in TrackRunContext)` — a run-scoped bundle, so a new generator dependency cannot reopen a signature every subsystem agreed on. **§4.6** pools keyed by string, not component type; origin roots are discrete and listeners re-base themselves; **run distance corrected to an accumulated scalar** (the previous "computed from `OriginOffset + local`" wording was wrong, not just stale); `OriginShiftedEvent` carries the delta. **§4.7** `ContactContext` is the shipped 14-field struct with clearance, behaviour and balance travelling inside it; `ResetStumbles()` named; classification order and shield substitution assigned to the resolver. **§6.2/§6.3** run-start and crash sequences redrawn on the real call order, with the bus as the only crash transport. `IChunkPopulator`/`IOriginShiftListener` assembly column corrected in §15. **§2.3** managed-stripping level restated as a build-tuning value rather than a contract constant: the `link.xml` rule survives, the "High" number does not. | ADR-0014, ADR-0015 |
+| 1.0.3 | 2026-12-29 | Architecture | M2 contracts reconciled to the shipped surface; no assembly edge, save version or event name change. **§4.9** adds `CollectContext`, `ICollectibleEmit`, `ICollectibleKindBehaviour`, `ICollectibleAwardPolicy`, `ICollectionEventTracker`, `IPickupRadiusModifier`, `IInvulnerabilityProvider`; `CollectibleCollectedEvent` carries `CollectibleId`; pattern ids are `line/arc/over_obstacle` (alias `over-obstacle`)/`zigzag`/`cluster`. **§4.10** channel-only power-ups need no `effectBehaviourAddress`; names the channel set and consumer seams (`ISpeedModifier`, `IJumpModifier`, `IPickupRadiusModifier`, `IShieldProvider`, `IInvulnerabilityProvider`). **§4.11** `IScoreCalculator` grows `Multiplier`, `SetMissionSetsCompleted`, `BreakCombo`, contributor/modifier registration. **§4.12** production continue policy (`EconomyContinueOfferPolicy`) lives in `Skyrift.Bootstrap` behind `IContinueOfferPolicy` + `IContinueAdProvider`; `ApplyContinue` preserves power-ups and word progress. **§4.13** currency ids are strings (`CurrencyIds`), not `StableId`; `IRewardGranter`/`IRewardTableResolver` live in `Skyrift.Data` with sync `GrantCurrency`/`GrantBundle`/`RollAndGrant`/`TryRollBundle`; `IWallet` gains `Ledger`, `LedgerCursor`, `Restore`, `Changed`. **§5.6–§5.9** `letterSymbol`, ref/params schema, optional `effectBehaviourAddress`, reward entry/pity detail. **§5.9.1** new `CollectionEventDefinition` schema. | ADR-0016 |
 
 ---
 

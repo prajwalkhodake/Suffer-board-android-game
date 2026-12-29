@@ -36,7 +36,11 @@ namespace Skyrift.Audio
         // Collectibles (M2 wires the award path; the cues are authored now so the bank is complete)
         public const string Coin = "sfx_coin";
         public const string Key = "sfx_key";
+        public const string Gem = "sfx_gem";
+        public const string Letter = "sfx_letter";
         public const string PowerUp = "sfx_powerup";
+        public const string MysteryBox = "sfx_mystery_box";
+        public const string WordComplete = "sfx_word_complete";
 
         // UI
         public const string UiClick = "sfx_ui_click";
@@ -54,7 +58,7 @@ namespace Skyrift.Audio
             Stumble, Crash, Graze,
             ChaserWarning, ChaserCaught,
             RunStart, RunEnd, ContinueOffer, ContinueGranted,
-            Coin, Key, PowerUp,
+            Coin, Key, Gem, Letter, PowerUp, MysteryBox, WordComplete,
             UiClick, UiBack
         };
     }

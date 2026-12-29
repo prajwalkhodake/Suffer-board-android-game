@@ -14,7 +14,7 @@ using UnityEngine.InputSystem;
 namespace Skyrift.Editor
 {
     /// <summary>
-    /// The authoring gate for the M1 greybox (TECH_DOC §5.14, §12.2). Everything here is a rule that a
+    /// The authoring gate for the greybox content (TECH_DOC §5.14, §12.2). Everything here is a rule that a
     /// <i>runtime</i> defect would otherwise pay for: an unreachable graze band, a prewarm below the
     /// worst-case concurrent count, a rooftop placed where no jump can land.
     ///
@@ -86,7 +86,7 @@ namespace Skyrift.Editor
             if (manifest == null)
             {
                 report.Error(Type, "-", "manifest",
-                    "No CatalogManifest at " + GreyboxData.ManifestPath + ". Run Tools > Skyrift > Build M1 Greybox.");
+                    "No CatalogManifest at " + GreyboxData.ManifestPath + ". Run Tools > Skyrift > Build Greybox.");
                 Print(report, null, null);
                 return false;
             }
@@ -123,6 +123,8 @@ namespace Skyrift.Editor
                 CheckObstaclePrefabs(database, behaviours, balance, report);
                 CheckChunkPrefabs(database, report);
                 CheckLevelDesign(database, balance, report);
+                CheckCollectiblePrefabs(database, report);
+                CheckM2Content(database, balance, report);
                 budget = CheckPoolSizing(database, report);
             }
             else
@@ -302,6 +304,336 @@ namespace Skyrift.Editor
                     report.Error(t, id, "rigidbodies",
                         $"A chunk prefab must carry no Rigidbodies; found {bodies.Length}. Chunks are moved by the streamer and re-based by the origin shifter, which a physics body would lag by a step.");
             }
+        }
+
+        // ── M2 content: collectibles, patterns, power-ups, rewards, events ──────────────────────────────
+
+        /// <summary>
+        /// A collectible prefab is pure visual: the spawner's analytic swept pickup test reads the
+        /// definition's radius, never a physics collider. A stray collider on the Collectible layer would
+        /// still enter the broadphase (and count against §11.1's active-collider budget while adding nothing),
+        /// and a wrong layer lets it collide with the player capsule or obstacle triggers instead of being
+        /// ignored. The root must also carry <see cref="CollectibleInstance"/> so the pool can bind/release it.
+        /// </summary>
+        private static void CheckCollectiblePrefabs(IGameDatabase database, ValidationReport report)
+        {
+            IReadOnlyList<CollectibleDefinition> collectibles = database.Collectibles.All;
+            var checkedPools = new HashSet<string>(StringComparer.Ordinal);
+
+            for (int i = 0; i < collectibles.Count; i++)
+            {
+                CollectibleDefinition def = collectibles[i];
+                string id = def.Id.Value;
+                const string t = nameof(CollectibleDefinition);
+
+                // Every definition sharing a pool key shares one prefab, so the structural checks run once.
+                if (!checkedPools.Add(def.poolKey)) continue;
+
+                GameObject prefab = ResolvePrefab(database, def.poolKey);
+                if (prefab == null) continue;   // pool_ref already reported by cross-reference validation
+
+                CheckAssetPath(def.prefabAddress, prefab, t, id, report);
+
+                if (prefab.GetComponent<CollectibleInstance>() == null)
+                    report.Error(t, id, "instance",
+                        "Root has no CollectibleInstance, so the collectible pool would refuse it at spawn.");
+
+                if (prefab.layer != SkyriftLayers.Collectible)
+                    report.Error(t, id, "layer",
+                        $"Layer {prefab.layer} is not Collectible ({SkyriftLayers.Collectible}); the collision matrix excludes it so only the analytic pickup test sees it.");
+
+                if (prefab.GetComponentsInChildren<Collider>(true).Length > 0)
+                    report.Error(t, id, "colliders",
+                        "A collectible prefab must carry no colliders; pickup is decided by the spawner's swept test against the definition's pickupRadius, so a collider adds broadphase work and unbudgeted contacts.");
+
+                if (prefab.GetComponentsInChildren<Rigidbody>(true).Length > 0)
+                    report.Error(t, id, "rigidbodies",
+                        "A collectible prefab must carry no Rigidbodies; collectibles are moved by their pool owner and never simulated.");
+
+                if (def.kind == CollectibleKind.Coin || def.kind == CollectibleKind.Key || def.kind == CollectibleKind.Gem)
+                {
+                    if (string.IsNullOrEmpty(def.currencyId))
+                        report.Error(t, id, "currency_id", "Currency collectibles must name a currencyId.");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Cross-asset rules for the M2 data set that need Editor-side knowledge (which pattern
+        /// implementations exist, what a pattern actually emits, how a chunk reference positions it).
+        /// </summary>
+        private static void CheckM2Content(IGameDatabase database, BalanceConfig balance, ValidationReport report)
+        {
+            var builtInPatterns = new HashSet<string>(StringComparer.Ordinal)
+            {
+                CollectiblePatternIds.Line,
+                CollectiblePatternIds.Arc,
+                CollectiblePatternIds.OverObstacle,
+                CollectiblePatternIds.OverObstacleAlias,
+                CollectiblePatternIds.Zigzag,
+                CollectiblePatternIds.Cluster
+            };
+
+            // ── Pattern definitions ─────────────────────────────────────────────────────────────────────
+            var parsedPatterns = new Dictionary<string, CollectiblePatternParams>(StringComparer.Ordinal);
+            IReadOnlyList<CollectiblePatternDefinition> patterns = database.CollectiblePatterns.All;
+            for (int i = 0; i < patterns.Count; i++)
+            {
+                CollectiblePatternDefinition p = patterns[i];
+                string id = p.Id.Value;
+                const string t = nameof(CollectiblePatternDefinition);
+
+                if (!builtInPatterns.Contains(p.patternId ?? string.Empty))
+                    report.Error(t, id, "pattern_impl",
+                        $"patternId '{p.patternId}' names no ICollectiblePattern implementation. Known: line, arc, over_obstacle (alias over-obstacle), zigzag, cluster. The spawner would log a warning and emit nothing.");
+
+                CollectiblePatternParams parsed = CollectiblePatternParams.Parse(p.paramsJson);
+                parsedPatterns[id] = parsed;
+
+                if (parsed.count < 1)
+                    report.Error(t, id, "count", "paramsJson count must be >= 1.");
+
+                if (parsed.zStart < 0f)
+                    report.Error(t, id, "z_start", $"paramsJson zStart is {parsed.zStart:F2}; patterns start at the chunk head and cannot run backwards.");
+                if (parsed.height < 0f)
+                    report.Error(t, id, "height", $"paramsJson height is {parsed.height:F2}; pickups cannot sit below the authoring plane.");
+                if (parsed.spacing < p.minSpacingMetres - 0.001f)
+                    report.Warn(t, id, "spacing",
+                        $"paramsJson spacing {parsed.spacing:F2} m is below minSpacingMetres {p.minSpacingMetres:F2} m; the emitter clamps to minSpacingMetres, so the authored count still fits a longer row than written.");
+                if (parsed.weights != null && p.collectibleIds != null && parsed.weights.Length != p.collectibleIds.Length)
+                    report.Warn(t, id, "weights",
+                        $"paramsJson weights has {parsed.weights.Length} row(s) for {p.collectibleIds.Length} collectible id(s); a length mismatch disables weighting and every id gets equal chance.");
+
+                if (p.laneMode == CollectibleLaneMode.SingleLane && p.collectibleIds != null)
+                {
+                    // Nothing to check per lane here; chunk references carry the lane and are checked below.
+                }
+            }
+
+            // ── Chunk pattern references ────────────────────────────────────────────────────────────────
+            IReadOnlyList<ChunkDefinition> chunks = database.Chunks.All;
+            for (int i = 0; i < chunks.Count; i++)
+            {
+                ChunkDefinition chunk = chunks[i];
+                string chunkId = chunk.Id.Value;
+                const string t = nameof(ChunkDefinition);
+
+                CollectiblePatternRef[] refs = chunk.collectiblePatterns;
+                if (refs == null) continue;
+
+                for (int r = 0; r < refs.Length; r++)
+                {
+                    CollectiblePatternRef patternRef = refs[r];
+                    if (patternRef == null || string.IsNullOrEmpty(patternRef.patternId)) continue;
+                    if (!database.CollectiblePatterns.TryGet(patternRef.patternId, out CollectiblePatternDefinition pattern))
+                        continue;   // cross-reference validation already reported pattern_ref
+
+                    if (patternRef.lane < 0 || patternRef.lane >= balance.laneCount)
+                        report.Error(t, chunkId, "pattern_lane",
+                            $"collectiblePatterns[{r}] ('{patternRef.patternId}') uses lane {patternRef.lane}, outside 0..{balance.laneCount - 1}. SingleLane patterns clamp it, so the pickups land in a different lane than authored.");
+
+                    if (patternRef.zOffset < 0f)
+                        report.Error(t, chunkId, "pattern_z",
+                            $"collectiblePatterns[{r}] ('{patternRef.patternId}') has negative zOffset {patternRef.zOffset:F2}.");
+
+                    if (patternRef.spawnChance <= 0f || patternRef.spawnChance > 1f)
+                        report.Error(t, chunkId, "pattern_chance",
+                            $"collectiblePatterns[{r}] ('{patternRef.patternId}') spawnChance is {patternRef.spawnChance:F2}; must be in (0, 1].");
+                    else if (!patternRef.required && patternRef.spawnChance < 0.01f)
+                        report.Warn(t, chunkId, "pattern_chance",
+                            $"collectiblePatterns[{r}] ('{patternRef.patternId}') is optional with spawnChance {patternRef.spawnChance:F3}; it will almost never appear.");
+
+                    if (!parsedPatterns.TryGetValue(patternRef.patternId, out CollectiblePatternParams parsed) || parsed == null)
+                        continue;
+
+                    // The spawner clamps z per item; a pattern whose tail would be clamped silently loses
+                    // pickups and changes its count, so authoring must fit the whole row inside the chunk.
+                    float spacing = Mathf.Max(parsed.spacing, pattern.minSpacingMetres);
+                    int rows = Mathf.Max(1, parsed.count);
+                    if (pattern.patternId == CollectiblePatternIds.Cluster)
+                        rows = Mathf.Max(1, Mathf.CeilToInt(parsed.count / (float)Mathf.Max(1, parsed.columns)));
+                    float rowLength = (rows - 1) * spacing;
+                    float firstZ = patternRef.zOffset + parsed.zStart;
+                    float lastZ = firstZ + rowLength;
+                    if (firstZ < 0.5f - GeometryTolerance || lastZ > chunk.lengthMetres - 0.5f + GeometryTolerance)
+                    {
+                        report.Error(t, chunkId, "pattern_bounds",
+                            $"collectiblePatterns[{r}] ('{patternRef.patternId}') spans z {firstZ:F2}..{lastZ:F2} m after zOffset {patternRef.zOffset:F2}, outside the chunk's 0.5..{chunk.lengthMetres - 0.5f:F2} m playable range. TryPlaceZ clamps out-of-range items, which silently drops pickups and changes the pattern's shape.");
+                    }
+
+                    if (pattern.laneMode == CollectibleLaneMode.AllLanes)
+                    {
+                        // AllLanes fans out from the base lane; nothing additional to validate.
+                    }
+                }
+            }
+
+            // ── Power-ups ────────────────────────────────────────────────────────────────────────────────
+            IReadOnlyList<PowerUpDefinition> powerUps = database.PowerUps.All;
+            var powerUpIds = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < powerUps.Count; i++) powerUpIds.Add(powerUps[i].Id.Value);
+
+            for (int i = 0; i < powerUps.Count; i++)
+            {
+                PowerUpDefinition def = powerUps[i];
+                string id = def.Id.Value;
+                const string t = nameof(PowerUpDefinition);
+
+                if (def.channels == null || def.channels.Length == 0)
+                    report.Error(t, id, "channels", "Power-up has no channel contributions; the service would activate it with no gameplay effect.");
+
+                if (def.channels != null)
+                {
+                    for (int c = 0; c < def.channels.Length; c++)
+                    {
+                        PowerUpChannelContribution channel = def.channels[c];
+                        if (channel == null) continue;
+                        switch (channel.channel)
+                        {
+                            case PowerUpChannel.CrashAbsorb:
+                            case PowerUpChannel.Invulnerability:
+                                if (channel.magnitude <= 0f)
+                                    report.Error(t, id, "channel_magnitude", $"{channel.channel} magnitude must be > 0.");
+                                break;
+                            case PowerUpChannel.PickupRadius:
+                                if (channel.magnitude <= 0f)
+                                    report.Error(t, id, "channel_magnitude", "PickupRadius magnitude (metres) must be > 0.");
+                                break;
+                            case PowerUpChannel.ScoreMultiplier:
+                                if (channel.magnitude < 1f)
+                                    report.Error(t, id, "channel_magnitude", "ScoreMultiplier must be >= 1.");
+                                break;
+                            case PowerUpChannel.FxIntensity:
+                                if (channel.magnitude < 0f || channel.magnitude > 1f)
+                                    report.Error(t, id, "channel_magnitude", "FxIntensity is normalised and must be in 0..1.");
+                                break;
+                        }
+                    }
+
+                    bool hasCrashAbsorb = false;
+                    for (int c = 0; c < def.channels.Length; c++)
+                        if (def.channels[c] != null && def.channels[c].channel == PowerUpChannel.CrashAbsorb) hasCrashAbsorb = true;
+
+                    if (def.stackingRule == StackingRule.AddCharges && hasCrashAbsorb && def.maxCharges < 2)
+                        report.Warn(t, id, "add_charges",
+                            "StackingRule.AddCharges on a CrashAbsorb power-up with maxCharges 1 behaves like IgnoreWhileActive; raise maxCharges for charges to accumulate.");
+                }
+
+                if (string.IsNullOrEmpty(def.pickupCollectibleId))
+                {
+                    report.Warn(t, id, "pickup_missing", "Power-up names no pickupCollectibleId; nothing in the collectible catalog grants it.");
+                }
+                else if (database.Collectibles.TryGet(def.pickupCollectibleId, out CollectibleDefinition pickup))
+                {
+                    if (pickup.kind != CollectibleKind.PowerUpPickup || pickup.powerUpId != id)
+                        report.Error(t, id, "pickup_mismatch",
+                            $"pickupCollectibleId '{def.pickupCollectibleId}' does not point back at this power-up (kind {pickup.kind}, powerUpId '{pickup.powerUpId}').");
+                }
+                else
+                {
+                    report.Error(t, id, "pickup_ref", $"pickupCollectibleId '{def.pickupCollectibleId}' does not resolve.");
+                }
+
+                if (def.levelTable != null && def.levelTable.levels != null && def.levelTable.levels.Count > 0)
+                {
+                    if (def.levelTable.levels[0].durationMultiplier != 1f)
+                        report.Warn(t, id, "level1_duration", "Level 1 durationMultiplier is the reference value and should be 1; other rows scale relative to it.");
+                }
+            }
+
+            // ── Reward tables ────────────────────────────────────────────────────────────────────────────
+            IReadOnlyList<RewardTableDefinition> tables = database.RewardTables.All;
+            var tableIds = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < tables.Count; i++) tableIds.Add(tables[i].Id.Value);
+
+            for (int i = 0; i < tables.Count; i++)
+            {
+                RewardTableDefinition table = tables[i];
+                string id = table.Id.Value;
+                const string t = nameof(RewardTableDefinition);
+
+                if (table.entries == null) continue;
+                for (int e = 0; e < table.entries.Length; e++)
+                {
+                    RewardEntry entry = table.entries[e];
+                    if (entry == null || entry.bundle == null) continue;
+
+                    if (entry.bundle.powerUpIds != null)
+                    {
+                        for (int p = 0; p < entry.bundle.powerUpIds.Length; p++)
+                        {
+                            string powerUpId = entry.bundle.powerUpIds[p];
+                            if (string.IsNullOrEmpty(powerUpId) || !powerUpIds.Contains(powerUpId))
+                                report.Error(t, id, "powerup_ref",
+                                    $"entries[{e}] ('{entry.entryId}') grants unknown power-up '{powerUpId}'.");
+                        }
+                    }
+
+                    if (entry.bundle.currencies != null)
+                    {
+                        for (int c = 0; c < entry.bundle.currencies.Length; c++)
+                        {
+                            if (entry.bundle.currencies[c].amount <= 0)
+                                report.Warn(t, id, "currency_amount",
+                                    $"entries[{e}] ('{entry.entryId}') has a non-positive currency amount.");
+                        }
+                    }
+                }
+
+                if (table.pityRules != null)
+                {
+                    for (int p = 0; p < table.pityRules.Length; p++)
+                    {
+                        PityRule rule = table.pityRules[p];
+                        if (rule == null) continue;
+                        if (!string.IsNullOrEmpty(rule.tableId) && !tableIds.Contains(rule.tableId))
+                            report.Error(t, id, "pity_table_ref",
+                                $"pityRules[{p}].tableId '{rule.tableId}' does not resolve to a reward table.");
+                    }
+                }
+            }
+
+            // ── Collection events ────────────────────────────────────────────────────────────────────────
+            IReadOnlyList<CollectionEventDefinition> events = database.CollectionEvents.All;
+            for (int i = 0; i < events.Count; i++)
+            {
+                CollectionEventDefinition ev = events[i];
+                string id = ev.Id.Value;
+                const string t = nameof(CollectionEventDefinition);
+
+                if (ev.letterCollectibleIds == null || string.IsNullOrEmpty(ev.word)) continue;
+
+                for (int l = 0; l < ev.letterCollectibleIds.Length && l < ev.word.Length; l++)
+                {
+                    if (!database.Collectibles.TryGet(ev.letterCollectibleIds[l], out CollectibleDefinition letter))
+                        continue;   // cross-reference validation already reported letter_ref
+                    if (letter.kind != CollectibleKind.Letter)
+                        report.Error(t, id, "letter_kind",
+                            $"letterCollectibleIds[{l}] '{letter.Id.Value}' is kind {letter.kind}; word events only match CollectibleKind.Letter pickups.");
+                    else if (!string.IsNullOrEmpty(letter.letterSymbol) && letter.letterSymbol[0] != ev.word[l])
+                        report.Error(t, id, "letter_symbol",
+                            $"letterCollectibleIds[{l}] '{letter.Id.Value}' carries symbol '{letter.letterSymbol}' but word '{ev.word}' expects '{ev.word[l]}' at that position.");
+                }
+            }
+
+            // ── Content coverage ─────────────────────────────────────────────────────────────────────────
+            // The M2 loop needs at least one pickup of each economic role and every power-up archetype. Missing
+            // rows do not break the build, but they break the milestone the build claims to ship, so they are
+            // reported as warnings with the exact gap named.
+            if (database.Collectibles.Count == 0)
+                report.Warn(nameof(CatalogManifest), "-", "m2_coverage", "No collectible definitions are authored; the run has nothing to pick up.");
+            if (database.PowerUps.Count == 0)
+                report.Warn(nameof(CatalogManifest), "-", "m2_coverage", "No power-up definitions are authored.");
+            if (database.RewardTables.Count == 0)
+                report.Warn(nameof(CatalogManifest), "-", "m2_coverage", "No reward tables are authored; mystery boxes and word events cannot grant rewards.");
+            if (database.CollectionEvents.Count == 0)
+                report.Warn(nameof(CatalogManifest), "-", "m2_coverage", "No collection events are authored; there is no letter/word event.");
+
+            bool hasPatternRefs = false;
+            for (int i = 0; i < chunks.Count; i++)
+                if (chunks[i].collectiblePatterns != null && chunks[i].collectiblePatterns.Length > 0) { hasPatternRefs = true; break; }
+            if (!hasPatternRefs)
+                report.Warn(nameof(CatalogManifest), "-", "m2_coverage", "No chunk references a collectible pattern; the run spawns no pickups.");
         }
 
         // ── Level design ────────────────────────────────────────────────────────────────────────────────
@@ -737,6 +1069,28 @@ namespace Skyrift.Editor
                 }
             }
 
+            // Collectible pools: one pool can be shared by several definitions (the four RIFT letters share
+            // one prefab). The worst case is the live-window allocation that maximises this pool's pickups,
+            // with each chunk counting every pattern placement that could emit a definition from the pool.
+            var seenCollectiblePools = new HashSet<string>(StringComparer.Ordinal);
+            int laneCount = database.Balance != null ? database.Balance.laneCount : 3;
+            IReadOnlyList<CollectibleDefinition> collectibles = database.Collectibles.All;
+            for (int i = 0; i < collectibles.Count; i++)
+            {
+                CollectibleDefinition def = collectibles[i];
+                if (string.IsNullOrEmpty(def.poolKey) || !seenCollectiblePools.Add(def.poolKey)) continue;
+
+                PoolEntry entry = Find(pools, def.poolKey);
+                if (entry == null) continue;
+
+                int bound = CollectibleBound(def.poolKey, database, chunks, chunkCaps, window, laneCount, out string allocation);
+                if (bound > 0 && entry.prewarm < bound)
+                {
+                    report.Error(t, entry.key, "collectible_prewarm",
+                        $"Pool prewarms {entry.prewarm} but the worst case is {bound} concurrent instance(s): {allocation}. Exhaustion recycles an uncollected pickup ahead of the player.");
+                }
+            }
+
             AudioConfig audio = database.Audio;
             if (audio != null)
             {
@@ -782,6 +1136,57 @@ namespace Skyrift.Editor
 
                 if (count == 0) continue;
                 loads.Add(new TypeLoad { label = chunk.Id.Value, count = count, cap = caps[i].cap });
+            }
+
+            return GreedyBound(loads, window, out allocation);
+        }
+
+        /// <summary>
+        /// How many instances of one collectible pool the live window can hold at once. Every pattern
+        /// reference on a chunk counts its worst-case emission (<c>count</c>, times the lane count for
+        /// AllLanes) when the pattern could emit a definition sharing the pool. Optional pattern refs are
+        /// counted as if they all rolled true, which is the direction that never under-sizes a pool.
+        /// </summary>
+        private static int CollectibleBound(string poolKey, IGameDatabase database,
+            IReadOnlyList<ChunkDefinition> chunks, List<TypeLoad> chunkCaps, int window, int laneCount,
+            out string allocation)
+        {
+            var loads = new List<TypeLoad>(chunks.Count);
+
+            for (int i = 0; i < chunks.Count; i++)
+            {
+                ChunkDefinition chunk = chunks[i];
+                CollectiblePatternRef[] refs = chunk.collectiblePatterns;
+                if (refs == null || refs.Length == 0) continue;
+
+                int count = 0;
+                for (int r = 0; r < refs.Length; r++)
+                {
+                    CollectiblePatternRef patternRef = refs[r];
+                    if (patternRef == null || string.IsNullOrEmpty(patternRef.patternId)) continue;
+                    if (!database.CollectiblePatterns.TryGet(patternRef.patternId, out CollectiblePatternDefinition pattern)) continue;
+                    if (pattern.collectibleIds == null || pattern.collectibleIds.Length == 0) continue;
+
+                    bool poolCandidate = false;
+                    for (int c = 0; c < pattern.collectibleIds.Length; c++)
+                    {
+                        if (database.Collectibles.TryGet(pattern.collectibleIds[c], out CollectibleDefinition collectible)
+                            && collectible.poolKey == poolKey)
+                        {
+                            poolCandidate = true;
+                            break;
+                        }
+                    }
+                    if (!poolCandidate) continue;
+
+                    CollectiblePatternParams parsed = CollectiblePatternParams.Parse(pattern.paramsJson);
+                    int items = Mathf.Max(1, parsed.count);
+                    if (pattern.laneMode == CollectibleLaneMode.AllLanes) items *= Mathf.Max(1, laneCount);
+                    count += items;
+                }
+
+                if (count == 0) continue;
+                loads.Add(new TypeLoad { label = chunk.Id.Value, count = count, cap = chunkCaps[i].cap });
             }
 
             return GreedyBound(loads, window, out allocation);
@@ -924,8 +1329,15 @@ namespace Skyrift.Editor
             int worlds = database != null ? database.Worlds.Count : 0;
             int chunks = database != null ? database.Chunks.Count : 0;
             int obstacles = database != null ? database.Obstacles.Count : 0;
+            int collectibles = database != null ? database.Collectibles.Count : 0;
+            int patterns = database != null ? database.CollectiblePatterns.Count : 0;
+            int powerUps = database != null ? database.PowerUps.Count : 0;
+            int rewardTables = database != null ? database.RewardTables.Count : 0;
+            int events = database != null ? database.CollectionEvents.Count : 0;
 
-            string summary = $"[Skyrift] Catalog validation: {worlds} world(s), {chunks} chunk(s), {obstacles} obstacle(s) · " +
+            string summary = $"[Skyrift] Catalog validation: {worlds} world(s), {chunks} chunk(s), {obstacles} obstacle(s), " +
+                             $"{collectibles} collectible(s), {patterns} pattern(s), {powerUps} power-up(s), " +
+                             $"{rewardTables} reward table(s), {events} collection event(s) · " +
                              $"{errors} error(s), {warnings} warning(s).";
 
             if (errors == 0)

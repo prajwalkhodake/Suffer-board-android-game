@@ -19,6 +19,11 @@ namespace Skyrift.Data
         public WorldDefinition[] worlds;
         public ChunkDefinition[] chunks;
         public ObstacleDefinition[] obstacles;
+        public CollectibleDefinition[] collectibles;
+        public CollectiblePatternDefinition[] collectiblePatterns;
+        public PowerUpDefinition[] powerUps;
+        public RewardTableDefinition[] rewardTables;
+        public CollectionEventDefinition[] collectionEvents;
 
         [Header("Configs")]
         public BalanceConfig balance;

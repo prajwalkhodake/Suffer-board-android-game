@@ -48,6 +48,21 @@ namespace Skyrift.Gameplay
 
         /// <summary>Optional. When present it is the single authority on pause/resume and on flow state.</summary>
         public IGameFlow Flow;
+
+        /// <summary>
+        /// Optional in M1-era tests. When present, collectible spawning, pickup detection and range clears
+        /// are driven alongside the obstacle populator (TECH_DOC §4.9).
+        /// </summary>
+        public CollectibleSpawner Collectibles;
+
+        /// <summary>Optional. Power-up lifetime, stacking and channel aggregation (TECH_DOC §4.10).</summary>
+        public IPowerUpService PowerUps;
+
+        /// <summary>
+        /// Optional. Populator handed to the track generator; a composite of obstacles + collectibles in the
+        /// shipped composition. Defaults to <see cref="Populator"/> when absent.
+        /// </summary>
+        public IChunkPopulator ChunkPopulator;
     }
 
     /// <summary>
@@ -210,6 +225,15 @@ namespace Skyrift.Gameplay
                 _s.Score.ResetForRun();
                 _s.Motor.ResetForRun(ctx);
                 _s.Motor.SetSpeedProfile(SpeedProfileHandle.FromBalance(balance, ctx.SpeedScale));
+
+                // Power-ups re-register their motor modifiers after the motor reset (TECH_DOC §4.10).
+                _s.PowerUps?.ResetForRun();
+
+                // Collectibles get their own forked stream so adding patterns cannot shift the obstacle or
+                // track sequences of an existing seed (ADR-0005). BeginRun resolves the run's word event
+                // before the generator populates its opening chunks.
+                _s.Collectibles?.BeginRun(runRandom.Fork("collectibles"));
+
                 _s.Chaser.ResetForRun();
                 _s.Sensor.ResetForRun();
 
@@ -219,8 +243,9 @@ namespace Skyrift.Gameplay
                     _s.Music.SetMaxSpeed(balance.maxSpeed * ctx.SpeedScale);
                 }
 
+                IChunkPopulator populator = _s.ChunkPopulator ?? (IChunkPopulator)_s.Populator;
                 var trackContext = new TrackRunContext(_database.TrackGeneration, world, _database,
-                    runRandom.Fork("track"), _s.Pools, _bus, _log, _s.Origin, _s.TrackRoot, _s.Populator);
+                    runRandom.Fork("track"), _s.Pools, _bus, _log, _s.Origin, _s.TrackRoot, populator);
 
                 _s.Generator.Initialize(in trackContext);
                 // After Initialize, which resets the scalar to 1 and generates the opening runway.
@@ -326,7 +351,9 @@ namespace Skyrift.Gameplay
 
             _s.Streamer.SetPlayerSpeed(speed);
             _s.Streamer.Tick(distance);
+            _s.PowerUps?.Tick(dt);
             _s.Populator.Tick(dt);
+            _s.Collectibles?.Tick(dt);
             _s.Chaser.Tick(dt, speed);
             _s.Score.Tick(dt, speed);
         }
@@ -578,7 +605,9 @@ namespace Skyrift.Gameplay
             if (config != null && config.respawnClearanceMetres > 0f)
             {
                 double from = _s.Motor.DistanceRun;
-                _s.Populator.ClearRange(from, from + config.respawnClearanceMetres);
+                double to = from + config.respawnClearanceMetres;
+                _s.Populator.ClearRange(from, to);
+                _s.Collectibles?.ClearRange(from, to);
             }
 
             _s.Chaser.OnPlayerRecovered();
@@ -662,6 +691,8 @@ namespace Skyrift.Gameplay
             // Shutdown releases every live chunk, and each release clears its pooled children first, so
             // this one call returns the whole track and its obstacles to the pools.
             _s.Generator.Shutdown();
+            _s.Collectibles?.ResetForRun();
+            _s.PowerUps?.ResetForRun();
             _s.Origin.ResetForRun();
 
             _clock.ResetForRun();

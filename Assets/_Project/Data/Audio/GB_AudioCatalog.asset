@@ -200,6 +200,28 @@ MonoBehaviour:
     spatial: 0
     minDistance: 2
     maxDistance: 45
+  - id: sfx_gem
+    clip: {fileID: 8300000, guid: 9a1dd38c82e9a4beea8947235dc3d4c8, type: 3}
+    bus: 2
+    volume: 1
+    pitch: 1
+    pitchVariance: 0.04
+    voiceCap: 2
+    cooldown: 0
+    spatial: 0
+    minDistance: 2
+    maxDistance: 45
+  - id: sfx_letter
+    clip: {fileID: 8300000, guid: c0ecc41488dc449398427766a77f76d7, type: 3}
+    bus: 2
+    volume: 1
+    pitch: 1
+    pitchVariance: 0.03
+    voiceCap: 3
+    cooldown: 0
+    spatial: 0
+    minDistance: 2
+    maxDistance: 45
   - id: sfx_powerup
     clip: {fileID: 8300000, guid: 6ce9dba7d57154a119e35a5068def7ab, type: 3}
     bus: 2
@@ -207,6 +229,28 @@ MonoBehaviour:
     pitch: 1
     pitchVariance: 0.04
     voiceCap: 2
+    cooldown: 0
+    spatial: 0
+    minDistance: 2
+    maxDistance: 45
+  - id: sfx_mystery_box
+    clip: {fileID: 8300000, guid: 5bcf690e752f64e16893f899d778d971, type: 3}
+    bus: 2
+    volume: 1
+    pitch: 1
+    pitchVariance: 0.04
+    voiceCap: 1
+    cooldown: 0
+    spatial: 0
+    minDistance: 2
+    maxDistance: 45
+  - id: sfx_word_complete
+    clip: {fileID: 8300000, guid: d5341845ef5cc4c19a47f1a27befbf40, type: 3}
+    bus: 2
+    volume: 1
+    pitch: 1
+    pitchVariance: 0.04
+    voiceCap: 1
     cooldown: 0
     spatial: 0
     minDistance: 2

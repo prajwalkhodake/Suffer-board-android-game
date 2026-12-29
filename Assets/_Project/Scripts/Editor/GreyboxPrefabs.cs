@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Skyrift.Bootstrap;
 using Skyrift.Data;
 using Skyrift.Gameplay;
@@ -36,6 +37,9 @@ namespace Skyrift.Editor
 
         /// <summary>Shared with <see cref="GreyboxData"/> so a pool row and its prefab can never point apart.</summary>
         public static string ChunkPrefabPath(string poolKey) => SkyriftPaths.PrefabsChunks + "/" + poolKey + ".prefab";
+
+        /// <summary>Shared with <see cref="GreyboxData"/>; one prefab per distinct collectible pool key.</summary>
+        public static string CollectiblePrefabPath(string poolKey) => SkyriftPaths.PrefabsCollectibles + "/" + poolKey + ".prefab";
 
         /// <summary>
         /// A body long enough to read as a vehicle rather than a crate. Purely a presentation heuristic: the
@@ -76,12 +80,15 @@ namespace Skyrift.Editor
                 BuildChunk(chunks[i], palette, balance, overwrite);
             }
 
+            int collectiblePrefabs = BuildCollectibles(GreyboxContent.Collectibles(), overwrite);
+
             BuildPlayer(balance, palette, overwrite);
             BuildChaser(balance, palette, overwrite);
 
             AssetAuthoring.SaveAll();
             Debug.Log($"[Skyrift] Greybox prefabs authored ({obstacles.Length} obstacles, {chunks.Length} chunks, " +
-                      "player rig, chaser rig). All placeholder geometry, replaceable at a fixed path.");
+                      $"{collectiblePrefabs} collectible pickup prefabs, player rig, chaser rig). All placeholder " +
+                      "geometry, replaceable at a fixed path.");
         }
 
         // ── Materials ───────────────────────────────────────────────────────────────────────────────────
@@ -297,6 +304,43 @@ namespace Skyrift.Editor
             }
 
             return AssetAuthoring.SavePrefab(root, path, overwrite);
+        }
+
+        // ── Collectibles ────────────────────────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Builds one placeholder prefab per distinct collectible pool key (the four RIFT letters share one).
+        /// Root carries <see cref="CollectibleInstance"/> on the Collectible layer and no collider: pickup
+        /// detection is the spawner's analytic swept sphere, so a physics collider here would only add
+        /// broadphase work and mislead the collider budget (§4.9, §11.1).
+        /// </summary>
+        private static int BuildCollectibles(CollectibleSpec[] specs, bool overwrite)
+        {
+            var built = new HashSet<string>();
+            for (int i = 0; i < specs.Length; i++)
+            {
+                CollectibleSpec spec = specs[i];
+                if (!built.Add(spec.poolKey)) continue;
+
+                string path = CollectiblePrefabPath(spec.poolKey);
+                GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (existing != null && !overwrite) continue;
+
+                Material material = AssetAuthoring.GreyboxMaterial("GB_" + spec.poolKey, spec.color, overwrite,
+                    0.35f, spec.color * 0.35f);
+
+                var root = new GameObject(spec.poolKey);
+                root.layer = SkyriftLayers.Collectible;
+                root.AddComponent<CollectibleInstance>();
+
+                GameObject visual = AssetAuthoring.Visual(root.transform, "gb_body", spec.shape,
+                    Vector3.zero, spec.visualScale, material);
+                visual.transform.localEulerAngles = spec.visualEuler;
+
+                AssetAuthoring.SavePrefab(root, path, overwrite);
+            }
+
+            return built.Count;
         }
 
         // ── Player ──────────────────────────────────────────────────────────────────────────────────────

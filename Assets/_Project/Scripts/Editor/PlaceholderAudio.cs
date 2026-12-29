@@ -196,9 +196,27 @@ namespace Skyrift.Editor
                       T(PlaceholderWave.Sine, 1568f, 1568f, 0.03f, 0.24f, 0.35f, 0.18f),
                       T(PlaceholderWave.Sine, 2093f, 2093f, 0.06f, 0.22f, 0.25f, 0.18f) } },
 
+                new CueSpec { id = SfxIds.Gem, seconds = 0.42f, voiceCap = 2, tones = new[]
+                    { T(PlaceholderWave.Sine, 1568f, 1568f, 0f, 0.16f, 0.45f, 0.10f),
+                      T(PlaceholderWave.Sine, 2093f, 2093f, 0.08f, 0.16f, 0.40f, 0.10f),
+                      T(PlaceholderWave.Sine, 2637f, 2637f, 0.16f, 0.22f, 0.35f, 0.14f) } },
+
+                new CueSpec { id = SfxIds.Letter, seconds = 0.18f, voiceCap = 3, pitchVariance = 0.03f, tones = new[]
+                    { T(PlaceholderWave.Triangle, 784f, 880f, 0f, 0.14f, 0.45f, 0.09f) } },
+
                 new CueSpec { id = SfxIds.PowerUp, seconds = 0.34f, voiceCap = 2, tones = new[]
                     { T(PlaceholderWave.Square, 330f, 990f, 0f, 0.30f, 0.4f, 0.20f),
                       T(PlaceholderWave.Sine, 660f, 1320f, 0f, 0.30f, 0.35f, 0.20f) } },
+
+                new CueSpec { id = SfxIds.MysteryBox, seconds = 0.46f, voiceCap = 1, tones = new[]
+                    { T(PlaceholderWave.Triangle, 440f, 660f, 0f, 0.18f, 0.45f, 0.12f),
+                      T(PlaceholderWave.Triangle, 660f, 990f, 0.14f, 0.24f, 0.5f, 0.16f) } },
+
+                new CueSpec { id = SfxIds.WordComplete, seconds = 0.62f, voiceCap = 1, tones = new[]
+                    { T(PlaceholderWave.Triangle, 523f, 523f, 0f, 0.16f, 0.5f, 0.10f),
+                      T(PlaceholderWave.Triangle, 659f, 659f, 0.12f, 0.16f, 0.5f, 0.10f),
+                      T(PlaceholderWave.Triangle, 784f, 784f, 0.24f, 0.16f, 0.5f, 0.10f),
+                      T(PlaceholderWave.Triangle, 1046f, 1046f, 0.36f, 0.24f, 0.55f, 0.16f) } },
 
                 // UI — a separate bus so the pause menu still clicks while gameplay SFX are silenced, and no
                 // pitch variance because a menu that changes timbre per click feels broken rather than lively.
